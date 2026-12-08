@@ -1,34 +1,54 @@
-# Architecture · Roulette base
+# Architecture · Roulette
 
-One .NET solution in this repository. Routes, contracts and acceptance are in `SPEC.md`.
+The solution is a local multi-process .NET 10 system. The browser has one backend
+origin; every cross-service boundary is HTTP.
 
-## Projects
+## Processes
 
-| Project | Role |
-| --- | --- |
-| `src/Game.Api` | ASP.NET Core. Serves `wwwroot`, settles rounds, stores them in SQLite, calls the leaderboard over HTTP. |
-| `src/Leaderboard.Api` | Separate ASP.NET Core process. Receives round results and builds the leaderboard in memory. |
-| `tests/Roulette.Tests` | Game rules and HTTP exchange. |
+| Project | Port | Data ownership |
+| --- | ---: | --- |
+| `Game.Api` | 5101 | Tables, rounds, bets, settlement outbox, decision events |
+| `Leaderboard.Api` | 5102 | Idempotent round reports and in-memory scores |
+| `Identity.Api` | 5103 | Test accounts and expiring bearer sessions |
+| `Wallet.Api` | 5104 | Accounts, reservations, balances and immutable ledger |
+| `Npc.Worker` | none | Stateless HTTP client that places deterministic NPC moves |
+| `Roulette.Tests` | none | Rule and service-boundary tests |
 
-`Game.Api` and `Leaderboard.Api` do not reference each other as projects. They do not share a database. Each process has its own port. Later services stay separately startable.
+`Game.Api` has no project reference to another API. The APIs do not share a
+database. Tests may reference API assemblies to host them in process.
 
-## Ports
+## Calls and trust
 
-| Service | Port |
-| --- | --- |
-| `Game.Api` | 5101 |
-| `Leaderboard.Api` | 5102 |
+```text
+Browser ───────────────► Game.Api
+Npc.Worker ────────────► Game.Api
+                          ├── validates bearer tokens ─► Identity.Api
+                          ├── reserves/books money ───► Wallet.Api
+                          └── reports round totals ───► Leaderboard.Api
+```
 
-`Leaderboard:BaseUrl` in `Game.Api` is `http://localhost:5102`.
+The browser never calls the other APIs. A player ID comes only from a session
+validated by `Identity.Api`; display names in requests are not trusted.
 
-## Data
+## Persistence and consistency
 
-- SQLite file: `src/Game.Api/App_Data/roulette.db`
-- The game service creates the folder, file and table at first start.
-- Path is relative to the project folder.
-- Leaderboard state is in memory and empty after a restart.
-- Rounds stay in SQLite after a restart.
+- `Game.Api/App_Data/roulette.db` stores independent tables, one open round per
+  table, accepted bets, one stored draw, settlement results, wallet outbox
+  orders, and structured bet decisions.
+- `Wallet.Api/App_Data/wallet.db` stores accounts, a unique reservation per bet,
+  and idempotent ledger entries. Balance is always the sum of ledger amounts.
+- Leaderboard and identity sessions are intentionally in memory.
+- Bet request identity is `(playerId, clientRequestId)`. Wallet reservation
+  identity is `betId`. Payout identity is `payout:{betId}`.
+- Closing a round updates its draw, all bet results, and payout outbox rows in
+  one Game SQLite transaction. Repeating close for that round returns the same
+  stored result.
+- Outbox delivery may be retried. Wallet entry IDs and leaderboard round IDs
+  make retries safe.
 
-## Call path
+## Configuration
 
-Browser → `Game.Api` → `Leaderboard.Api` over HTTP. The browser never calls the leaderboard directly.
+`Game.Api` uses `Leaderboard:BaseUrl`, `Identity:BaseUrl`,
+`Wallet:BaseUrl`, and optional `Game:DatabasePath`. Wallet supports optional
+`Wallet:DatabasePath`. The worker uses `Npc:GameUrl`, `Npc:Name`, `Npc:Count`,
+`Npc:Strategy`, and `Npc:Table`.

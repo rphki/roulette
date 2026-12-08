@@ -9,3 +9,4 @@ obj/
 
 ## Local data
 src/Game.Api/App_Data/
+src/Wallet.Api/App_Data/

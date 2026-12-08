@@ -1,4 +1,78 @@
-# Roulette base spec
+# Roulette final specification
+
+This section is the implemented end-state after CS-01 through CS-17. The
+historical base requirements and change sequence remain below for traceability;
+where they differ, this end-state is authoritative.
+
+## Final system
+
+- `Game.Api` (5101) is the browser's only backend. It serves the SPA, owns
+  tables, rounds and bets in `App_Data/roulette.db`, settles every bet in a
+  shared round against one stored draw, and persists payout orders in an outbox.
+- `Leaderboard.Api` (5102) accepts one idempotent report per round and ranks
+  aggregate scores by score descending, then name ascending. Its state is
+  intentionally in memory.
+- `Identity.Api` (5103) owns local accounts and bearer sessions. Human test
+  accounts are `alice/password` and `bob/password`; cautious and bold NPC
+  accounts use the password `password`.
+- `Wallet.Api` (5104) owns `App_Data/wallet.db`. It gives each account 100
+  points, supports fixed 50-point top-ups, reserves a unique bet stake, and
+  books idempotent ledger orders. Balance is the sum of ledger amounts.
+- `Npc.Worker` has no port or database. It logs in and places cautious or bold
+  bets exclusively through Game HTTP endpoints.
+
+The lobby contains `classic` and `vip` tables. A spectator can see table state,
+NPC bets, and results. An authenticated player can place even, odd, red, black,
+or single-number bets with stakes from 1 to 10. Zero loses outside bets; a
+number win has a 35-point score profit and a total wallet credit of 36 times
+stake.
+
+Game validates each bearer token over HTTP with Identity. Bet acceptance uses a
+client request ID and a wallet reservation keyed by deterministic bet ID.
+Settlement, score changes, and payout outbox rows commit together. Wallet
+entries use stable IDs, so retries cannot duplicate a stake or payout.
+Leaderboard scores are reported once per player per settled round as one
+round-level batch.
+
+Authenticated history and receipt routes expose only the requesting player's
+bets and ledger entries. Structured bet-decision events include request, round,
+player, decision, and ledger references. `/api/monitoring/alerts` reports
+synthetic repeated-request and repeated-rejection patterns.
+
+## Final routes
+
+- Game: auth proxy, `/api/me`, `/api/tables`, table state and bets, round close,
+  `/api/history`, round receipts, wallet top-up, leaderboard proxy, monitoring,
+  and `/health`.
+- Identity: `/api/login`, `/api/logout`, session validation, and `/health`.
+- Wallet: account ensure/balance/top-up, reservations, ledger entry/listing, and
+  `/health`.
+- Leaderboard: `POST /api/results`, `GET /api/leaderboard`, and `/health`.
+
+## Run the final system
+
+From the solution root, start the four APIs in separate terminals:
+
+```text
+dotnet run --project src/Leaderboard.Api --no-launch-profile -- --urls http://localhost:5102
+dotnet run --project src/Identity.Api --no-launch-profile -- --urls http://localhost:5103
+dotnet run --project src/Wallet.Api --no-launch-profile -- --urls http://localhost:5104
+dotnet run --project src/Game.Api --no-launch-profile -- --urls http://localhost:5101
+```
+
+Optionally start one or more NPC instances:
+
+```text
+dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc:Name=cautious --Npc:Count=2 --Npc:Strategy=cautious --Npc:Table=classic
+dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc:Name=bold --Npc:Count=2 --Npc:Strategy=bold --Npc:Table=vip
+```
+
+Open `http://localhost:5101`. Run verification with `dotnet test` and
+`dotnet format --verify-no-changes`.
+
+---
+
+# Historical base specification
 
 ## Goal
 

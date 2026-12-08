@@ -1,0 +1,16 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #071b13; color: #eef7f1; }
+body { margin: 0 auto; max-width: 1000px; padding: 1rem; }
+header, .row { display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
+section { background: #102c20; border: 1px solid #28513d; border-radius: .75rem; margin: 1rem 0; padding: 1rem; }
+button, input { border: 1px solid #4b8265; border-radius: .35rem; padding: .6rem; }
+button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: .75rem; }
+.card { background: #183c2b; padding: 1rem; border-radius: .5rem; }
+.number-grid { display: grid; grid-template-columns: repeat(10,1fr); gap: .3rem; margin: 1rem 0; }
+.number-grid label { text-align: center; padding: .4rem; border-radius: .25rem; background: #222; }
+.number-grid label.red { background: #8d2929; }
+.outside { display: flex; gap: 1rem; flex-wrap: wrap; }
+.hint { opacity: .7; }
+#notice { min-height: 1.4rem; color: #ffd86a; }
+a { color: #ffd86a; }
+@media (max-width: 600px) { .number-grid { grid-template-columns: repeat(5,1fr); } }

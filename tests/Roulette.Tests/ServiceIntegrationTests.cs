@@ -1,0 +1,77 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Roulette.Tests;
+
+public sealed class ServiceIntegrationTests
+{
+    [Fact]
+    public async Task Leaderboard_DuplicateRoundCountsOnce_AndSorts()
+    {
+        await using var application = new WebApplicationFactory<LeaderboardApiMarker>();
+        var client = application.CreateClient();
+        var report = new { roundId = "round-1", playerName = "alice", scoreDelta = 5 };
+
+        var first = await client.PostAsJsonAsync("/api/results", report);
+        var duplicate = await client.PostAsJsonAsync("/api/results", report);
+        var bob = await client.PostAsJsonAsync(
+            "/api/results",
+            new { roundId = "round-2", playerName = "bob", scoreDelta = 5 });
+
+        first.EnsureSuccessStatusCode();
+        duplicate.EnsureSuccessStatusCode();
+        bob.EnsureSuccessStatusCode();
+        var rows = await client.GetFromJsonAsync<LeaderboardRow[]>("/api/leaderboard");
+        Assert.Equal(
+            [new("alice", 5), new("bob", 5)],
+            rows!.Select(row => new LeaderboardRow(row.PlayerName, row.Score)).ToArray());
+    }
+
+    [Fact]
+    public async Task Wallet_BalanceAlwaysEqualsLedgerSum_AndOrdersAreIdempotent()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"wallet-{Guid.NewGuid():N}.db");
+        await using var application = new WebApplicationFactory<WalletApiMarker>()
+            .WithWebHostBuilder(builder => builder.UseSetting("Wallet:DatabasePath", path));
+        var client = application.CreateClient();
+
+        await Post(client, "/api/accounts/ensure", new { playerId = "p1", playerName = "alice" });
+        await Post(
+            client,
+            "/api/reservations",
+            new { betId = "b1", playerId = "p1", amount = 5, roundId = "r1" });
+        var payout = new
+        {
+            entryId = "payout:b1",
+            playerId = "p1",
+            amount = 10,
+            type = "payout",
+            roundId = "r1",
+            betId = "b1"
+        };
+        await Post(client, "/api/ledger", payout);
+        await Post(client, "/api/ledger", payout);
+
+        var balance = await client.GetFromJsonAsync<WalletBalance>(
+            "/api/accounts/p1/balance");
+        var ledger = await client.GetFromJsonAsync<WalletEntry[]>(
+            "/api/accounts/p1/ledger");
+        var entries = Assert.IsType<WalletEntry[]>(ledger);
+        Assert.Equal(105, balance!.Balance);
+        Assert.Equal(balance.Balance, entries.Sum(entry => entry.Amount));
+        Assert.Single(entries, entry => entry.EntryId == "payout:b1");
+
+        File.Delete(path);
+    }
+
+    private static async Task Post(HttpClient client, string path, object body)
+    {
+        using var response = await client.PostAsJsonAsync(path, body);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, text);
+    }
+
+    private sealed record LeaderboardRow(string PlayerName, int Score);
+    private sealed record WalletBalance(int Balance);
+    private sealed record WalletEntry(string EntryId, int Amount);
+}

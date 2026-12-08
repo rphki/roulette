@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Game.Api/Game.Api.csproj" />
+    <Project Path="src/Identity.Api/Identity.Api.csproj" />
+    <Project Path="src/Leaderboard.Api/Leaderboard.Api.csproj" />
+    <Project Path="src/Npc.Worker/Npc.Worker.csproj" />
+    <Project Path="src/Wallet.Api/Wallet.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Roulette.Tests/Roulette.Tests.csproj" />
+  </Folder>
+</Solution>
