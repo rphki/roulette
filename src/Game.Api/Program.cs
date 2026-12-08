@@ -42,18 +42,40 @@ app.MapPost("/api/auth/login", async (
     IHttpClientFactory clients,
     CancellationToken cancellationToken) =>
 {
-    using var content = new StreamContent(context.Request.Body);
-    content.Headers.ContentType = new("application/json");
-    using var upstream = await clients.CreateClient("identity").PostAsync(
-        "api/login",
-        content,
-        cancellationToken);
-    var body = await upstream.Content.ReadAsStringAsync(cancellationToken);
-    return Results.Content(
-        body,
-        upstream.Content.Headers.ContentType?.MediaType ?? "application/json",
-        Encoding.UTF8,
-        (int)upstream.StatusCode);
+    try
+    {
+        using var content = new StreamContent(context.Request.Body);
+        content.Headers.ContentType = new("application/json");
+        using var upstream = await clients.CreateClient("identity").PostAsync(
+            "api/login",
+            content,
+            cancellationToken);
+        var body = await upstream.Content.ReadAsStringAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(body) && !upstream.IsSuccessStatusCode)
+        {
+            return Results.Json(
+                new { error = $"Identity.Api returned {(int)upstream.StatusCode}." },
+                statusCode: (int)upstream.StatusCode);
+        }
+
+        return Results.Content(
+            body,
+            upstream.Content.Headers.ContentType?.MediaType ?? "application/json",
+            Encoding.UTF8,
+            (int)upstream.StatusCode);
+    }
+    catch (HttpRequestException exception)
+    {
+        return Results.Json(
+            new { error = $"Identity.Api unreachable on port 5103: {exception.Message}" },
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+    {
+        return Results.Json(
+            new { error = "Identity.Api timed out on port 5103." },
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
 });
 
 app.MapPost("/api/auth/logout", async (

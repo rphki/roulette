@@ -1,6 +1,6 @@
 # Roulette
 
-A small roulette game with play money. Two local ASP.NET Core processes: the game and a separate leaderboard.
+A small roulette game with play money. Separate local ASP.NET Core processes for game, leaderboard, identity and wallet.
 
 Behavior and acceptance are in `SPEC.md`. Project layout is in `ARCHITECTURE.md`.
 
@@ -17,16 +17,21 @@ dotnet restore
 dotnet test
 ```
 
-Terminal 1:
+Start all four APIs (four terminals or Workbench “Start all”):
 
 ```text
 dotnet run --project src/Leaderboard.Api --no-launch-profile -- --urls http://localhost:5102
-```
-
-Terminal 2:
-
-```text
+dotnet run --project src/Identity.Api --no-launch-profile -- --urls http://localhost:5103
+dotnet run --project src/Wallet.Api --no-launch-profile -- --urls http://localhost:5104
 dotnet run --project src/Game.Api --no-launch-profile -- --urls http://localhost:5101
 ```
 
-Open `http://localhost:5101`. Stop each service with `Ctrl+C`.
+Open `http://localhost:5101`. Log in with `alice` / `password` (or `bob` / `password`).
+
+Optional NPC workers:
+
+```text
+dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc:Name=cautious --Npc:Count=2 --Npc:Strategy=cautious --Npc:Table=classic
+```
+
+Stop each process with `Ctrl+C`.

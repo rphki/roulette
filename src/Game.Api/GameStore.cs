@@ -98,8 +98,8 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
                 reader.GetString(1),
                 reader.GetString(2),
                 reader.GetString(3),
-                reader.GetInt32(4),
-                reader.IsDBNull(5) ? null : reader.GetInt32(5)));
+                ReadInt32(reader, 4),
+                reader.IsDBNull(5) ? null : ReadInt32(reader, 5)));
         }
 
         return result;
@@ -355,7 +355,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             result.Add(new(
                 reader.GetString(0),
                 reader.GetString(1),
-                reader.GetInt32(2),
+                ReadInt32(reader, 2),
                 reader.GetString(3),
                 reader.GetString(4),
                 reader.GetString(5)));
@@ -417,7 +417,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             {
                 playerId = reader.GetString(0),
                 playerName = reader.GetString(1),
-                scoreDelta = reader.GetInt32(2)
+                scoreDelta = ReadInt32(reader, 2)
             });
         }
 
@@ -581,10 +581,10 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             reader.GetString(2),
             DateTimeOffset.Parse(reader.GetString(3)),
             reader.IsDBNull(4) ? null : DateTimeOffset.Parse(reader.GetString(4)),
-            reader.IsDBNull(5) ? null : reader.GetInt32(5),
+            reader.IsDBNull(5) ? null : ReadInt32(reader, 5),
             reader.GetString(6),
             [],
-            reader.GetInt32(7) != 0);
+            ReadInt32(reader, 7) != 0);
         reader.Close();
         return view with { Bets = ReadBets(connection, roundId, transaction) };
     }
@@ -642,11 +642,14 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             reader.GetString(4),
             reader.GetString(5),
             reader.GetString(6),
-            reader.GetInt32(7),
+            ReadInt32(reader, 7),
             DateTimeOffset.Parse(reader.GetString(8)),
-            reader.IsDBNull(9) ? null : reader.GetInt32(9),
+            reader.IsDBNull(9) ? null : ReadInt32(reader, 9),
             reader.GetString(10),
             reader.IsDBNull(11) ? null : reader.GetString(11));
+
+    private static int ReadInt32(SqliteDataReader reader, int ordinal) =>
+        Convert.ToInt32(reader.GetValue(ordinal), System.Globalization.CultureInfo.InvariantCulture);
 
     private static T? Scalar<T>(
         SqliteConnection connection,
@@ -695,7 +698,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
                 type,
                 reference = reader.GetString(0),
                 playerId = reader.GetString(1),
-                count = reader.GetInt32(2)
+                count = ReadInt32(reader, 2)
             });
         }
 

@@ -11,6 +11,8 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .number-grid label.red { background: #8d2929; }
 .outside { display: flex; gap: 1rem; flex-wrap: wrap; }
 .hint { opacity: .7; }
+.status { min-height: 1.4rem; margin: .5rem 0 0; color: #b7f0c8; }
+.status[data-error="true"] { color: #ffb4b4; }
 #notice { min-height: 1.4rem; color: #ffd86a; }
 a { color: #ffd86a; }
 @media (max-width: 600px) { .number-grid { grid-template-columns: repeat(5,1fr); } }
