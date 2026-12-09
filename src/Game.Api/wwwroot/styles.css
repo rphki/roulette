@@ -202,7 +202,7 @@ a { color: #ffd86a; }
 .log-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .log-table th, .log-table td { text-align: left; padding: .15rem .35rem; border-bottom: 1px solid #28513d; }
 .log-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.log-table .bet { text-align: center; }
+.log-table .bet, .log-table .result { text-align: center; }
 .pill {
   position: relative;
   display: inline-grid;
@@ -225,6 +225,8 @@ a { color: #ffd86a; }
   align-items: center;
   justify-content: center;
 }
+.pill.pill-num { font-variant-numeric: tabular-nums; padding-inline: .3rem; }
+.pill.pill-num::before { content: "00"; }
 .pill.red { background: #8d2929; }
 .pill.black { background: #111; border-color: rgba(255, 255, 255, .28); }
 .pill.zero { background: #1fa85a; }
@@ -243,5 +245,8 @@ a { color: #ffd86a; }
   padding: .15rem .4rem;
   margin-bottom: .3rem;
 }
+.winning.red { background: #8d2929; }
+.winning.black { background: #111; }
+.winning.zero { background: #1fa85a; }
 .receipt { display: inline-flex; color: #ffd86a; }
 .receipt svg { width: 1.15rem; height: 1.15rem; }

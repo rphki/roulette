@@ -481,24 +481,33 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
         using var command = connection.CreateCommand();
         command.CommandText =
             """
-            SELECT DISTINCT RoundId FROM Bets
-            WHERE PlayerId=$player AND ScoreDelta IS NOT NULL ORDER BY AcceptedAt DESC
+            SELECT BetId, RoundId FROM Bets
+            WHERE PlayerId=$player AND ScoreDelta IS NOT NULL
+            ORDER BY AcceptedAt DESC, BetId DESC
             """;
         command.Parameters.AddWithValue("$player", playerId);
         using var reader = command.ExecuteReader();
-        var roundIds = new List<string>();
+        var rows = new List<(string BetId, string RoundId)>();
         while (reader.Read())
         {
-            roundIds.Add(reader.GetString(0));
+            rows.Add((reader.GetString(0), reader.GetString(1)));
         }
 
         reader.Close();
-        return roundIds
-            .Select(id => GetRound(connection, id)!)
-            .SelectMany(round => round.Bets
-                .Where(bet => bet.PlayerId == playerId)
-                .Select(bet => (bet, round)))
-            .ToArray();
+        var rounds = new Dictionary<string, RoundView>();
+        var history = new List<(BetView Bet, RoundView Round)>();
+        foreach (var (betId, roundId) in rows)
+        {
+            if (!rounds.TryGetValue(roundId, out var round))
+            {
+                round = GetRound(connection, roundId)!;
+                rounds[roundId] = round;
+            }
+
+            history.Add((round.Bets.First(bet => bet.BetId == betId), round));
+        }
+
+        return history;
     }
 
     private static string BuildConnectionString(

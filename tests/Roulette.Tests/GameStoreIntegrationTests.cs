@@ -61,6 +61,46 @@ public sealed class GameStoreIntegrationTests : IDisposable
             store.GetTable("classic")!.Value.Current.RoundId);
     }
 
+    [Fact]
+    public void History_ListsNewestSettledBetFirst()
+    {
+        Directory.CreateDirectory(directory);
+        var database = Path.Combine(directory, "roulette.db");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Game:DatabasePath"] = database
+            })
+            .Build();
+        var store = new GameStore(configuration, new TestEnvironment(directory));
+        store.Initialize();
+        var player = new PlayerIdentity("p1", "alice");
+
+        var older = store.AcceptBet(
+            "classic",
+            player,
+            "request-1",
+            "bet-older",
+            "red",
+            5,
+            "stake:bet-older");
+        store.CloseAndSettle("classic", new FixedNumber(7), older.Bet!.RoundId);
+        Thread.Sleep(TimeSpan.FromMilliseconds(20));
+        var newer = store.AcceptBet(
+            "classic",
+            player,
+            "request-2",
+            "bet-newer",
+            "black",
+            5,
+            "stake:bet-newer");
+        store.CloseAndSettle("classic", new FixedNumber(0), newer.Bet!.RoundId);
+
+        var history = store.History(player.PlayerId);
+
+        Assert.Equal(["bet-newer", "bet-older"], history.Select(item => item.Bet.BetId).ToArray());
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(directory))

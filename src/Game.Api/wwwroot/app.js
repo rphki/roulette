@@ -20,6 +20,9 @@ const betCell = bet => {
   const label = betLabel(bet);
   return `<td class="bet"><span class="pill ${betTone(label)}"><span>${esc(label)}</span></span></td>`;
 };
+const numberTone = number => betTone(String(number));
+const resultCell = number =>
+  `<td class="result"><span class="pill pill-num ${numberTone(number)}"><span>${esc(number)}</span></span></td>`;
 const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
 
 function showStatus(message, isError = false) {
@@ -209,7 +212,7 @@ async function loadTable() {
     ).join("") || "<li>None</li>";
     const last = state.lastRound;
     $("last-result").innerHTML = last
-      ? `<div class="last-block"><div class="winning">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
+      ? `<div class="last-block"><div class="winning ${numberTone(last.winningNumber)}">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
         `<tr><td>${esc(b.playerName)}</td>${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
       ).join("")}</tbody></table></div>`
       : "No completed round yet.";
@@ -223,11 +226,13 @@ async function loadTable() {
 async function loadLeaderboard() {
   try {
     const rows = await json("/api/leaderboard");
-    $("leaderboard").innerHTML = rows.map(row =>
-      `<li>${row.playerName}: ${row.score}</li>`
-    ).join("");
+    $("leaderboard").innerHTML = rows.length
+      ? `<table class="log-table"><tbody>${rows.map((row, index) =>
+        `<tr><td class="num">${index + 1}</td><td>${esc(row.playerName)}</td>${scoreCell(row.score)}</tr>`
+      ).join("")}</tbody></table>`
+      : "";
   } catch {
-    $("leaderboard").innerHTML = "<li>Leaderboard unavailable</li>";
+    $("leaderboard").innerHTML = "Leaderboard unavailable";
   }
 }
 
@@ -236,10 +241,10 @@ async function loadHistory() {
     const rows = await json("/api/history");
     const body = rows.length
       ? rows.map(row =>
-        `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}<td class="num">${esc(row.winningNumber)}</td>${scoreCell(row.scoreDelta)}<td><a class="receipt" href="/api/rounds/${esc(row.roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td></tr>`
+        `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}${resultCell(row.winningNumber)}${scoreCell(row.scoreDelta)}<td><a class="receipt" href="/api/rounds/${esc(row.roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td></tr>`
       ).join("")
       : `<tr><td colspan="5">No games yet.</td></tr>`;
-    $("history").innerHTML = `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="num">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${body}</tbody></table>`;
+    $("history").innerHTML = `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="result">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${body}</tbody></table>`;
   } catch {
     $("history").textContent = "History unavailable.";
   }
