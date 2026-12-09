@@ -178,7 +178,8 @@ public sealed class CroupierTests
         ["Croupier:LastBetsSeconds"] = "5",
         ["Croupier:RienNeVaPlusSeconds"] = "2",
         ["Croupier:SpinningSeconds"] = "8",
-        ["Croupier:ResultSeconds"] = "5"
+        ["Croupier:ResultSeconds"] = "5",
+        ["Croupier:TableStartDelaySeconds"] = "0"
     };
 
     private sealed class StoreFixture : IDisposable
