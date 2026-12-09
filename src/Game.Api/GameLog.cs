@@ -22,4 +22,20 @@ public static partial class GameLog
         ILogger logger,
         string roundId,
         Exception exception);
+
+    [LoggerMessage(
+        EventId = 1003,
+        Level = LogLevel.Information,
+        Message = "Croupier Table={Table} RoundId={RoundId} Phase={Phase}")]
+    public static partial void PhaseChanged(
+        ILogger logger,
+        string table,
+        string roundId,
+        string phase);
+
+    [LoggerMessage(
+        EventId = 1004,
+        Level = LogLevel.Warning,
+        Message = "Croupier tick failed")]
+    public static partial void CroupierTickFailed(ILogger logger, Exception exception);
 }

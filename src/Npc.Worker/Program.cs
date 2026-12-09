@@ -34,7 +34,7 @@ public sealed class NpcService(
                 var state = await client.GetFromJsonAsync<TableState>(
                     $"api/tables/{Uri.EscapeDataString(table)}",
                     stoppingToken);
-                if (state?.CurrentRound.Status == "open")
+                if (state?.CurrentRound.Status is "place-bets" or "last-bets")
                 {
                     foreach (var actor in actors)
                     {

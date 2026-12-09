@@ -6,11 +6,13 @@ using Game.Api.Betting;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<GameStore>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IWinningNumberSource, RandomWinningNumberSource>();
 builder.Services.AddSingleton<IdentityClient>();
 builder.Services.AddSingleton<WalletClient>();
 builder.Services.AddSingleton<LeaderboardClient>();
 builder.Services.AddHostedService<SettlementOutboxWorker>();
+builder.Services.AddHostedService<CroupierService>();
 builder.Services.AddHttpClient("identity", (services, client) =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
@@ -164,16 +166,20 @@ app.MapGet("/api/tables/{tableId}", async (
         .Where(bet => bet.PlayerId.StartsWith("npc-", StringComparison.Ordinal)
             || bet.PlayerId == player?.PlayerId)
         .ToArray();
-    var current = table.Value.Current with { Bets = visibleBets };
+    var current = (table.Value.Current with { Bets = visibleBets }).WithoutHiddenNumber();
     var own = player is null
         ? []
         : table.Value.Current.Bets.Where(bet => bet.PlayerId == player.PlayerId).ToArray();
     return Results.Ok(new TableState(
         table.Value.Summary,
         current,
-        table.Value.Last,
+        table.Value.Last?.WithoutHiddenNumber(),
         own,
-        balance?.Balance));
+        balance?.Balance,
+        store.UtcNow,
+        table.Value.Current.Status,
+        table.Value.Current.PhaseEndsAt,
+        store.IsBettingOpen(table.Value.Current)));
 });
 
 app.MapPost("/api/tables/{tableId}/bets", async (
@@ -204,68 +210,12 @@ app.MapPost("/api/tables/{tableId}/bets", async (
         cancellationToken);
 });
 
-app.MapPost("/api/tables/{tableId}/close", async (
-    string tableId,
-    CloseRoundRequest? request,
-    GameStore store,
-    IWinningNumberSource winningNumbers,
-    WalletClient wallet,
-    LeaderboardClient leaderboard,
-    CancellationToken cancellationToken) =>
-{
-    try
-    {
-        var round = store.CloseAndSettle(tableId, winningNumbers, request?.RoundId);
-        var delivery = await DeliverSettlement(
-            round,
-            store,
-            wallet,
-            leaderboard,
-            cancellationToken);
-        return Results.Ok(new { round, delivery.WalletDelivered, delivery.LeaderboardReported });
-    }
-    catch (KeyNotFoundException)
-    {
-        return Results.NotFound();
-    }
-    catch (InvalidOperationException exception)
-    {
-        return Results.Conflict(new { error = exception.Message });
-    }
-});
-
-app.MapPost("/api/rounds/{roundId}/close", async (
-    string roundId,
-    GameStore store,
-    IWinningNumberSource winningNumbers,
-    WalletClient wallet,
-    LeaderboardClient leaderboard,
-    CancellationToken cancellationToken) =>
-{
-    var existing = store.GetRound(roundId);
-    if (existing is null)
-    {
-        return Results.NotFound();
-    }
-
-    var round = store.CloseAndSettle(existing.TableId, winningNumbers, roundId);
-    var delivery = await DeliverSettlement(
-        round,
-        store,
-        wallet,
-        leaderboard,
-        cancellationToken);
-    return Results.Ok(new { round, delivery.WalletDelivered, delivery.LeaderboardReported });
-});
-
 app.MapPost("/api/rounds", async (
     LegacyRoundRequest request,
     HttpContext context,
     GameStore store,
     IdentityClient identity,
     WalletClient wallet,
-    LeaderboardClient leaderboard,
-    IWinningNumberSource winningNumbers,
     ILogger<Program> logger,
     CancellationToken cancellationToken) =>
 {
@@ -279,7 +229,7 @@ app.MapPost("/api/rounds", async (
 
     var tableId = request.TableId ?? "classic";
     var clientRequestId = request.ClientRequestId ?? Guid.NewGuid().ToString("N");
-    var betResult = await PlaceBet(
+    return await PlaceBet(
         tableId,
         new(clientRequestId, request.Bet, request.Stake),
         player,
@@ -287,27 +237,6 @@ app.MapPost("/api/rounds", async (
         wallet,
         logger,
         cancellationToken);
-    var bet = store.FindBet(player.PlayerId, clientRequestId);
-    if (bet is null)
-    {
-        return betResult;
-    }
-
-    var round = store.CloseAndSettle(tableId, winningNumbers, bet.RoundId);
-    var delivery = await DeliverSettlement(
-        round,
-        store,
-        wallet,
-        leaderboard,
-        cancellationToken);
-    var settledBet = round.Bets.Single(item => item.BetId == bet.BetId);
-    return Results.Ok(new
-    {
-        roundId = round.RoundId,
-        round.WinningNumber,
-        settledBet.ScoreDelta,
-        leaderboardReported = delivery.LeaderboardReported
-    });
 });
 
 app.MapGet("/api/leaderboard", async (
@@ -519,59 +448,5 @@ static string StableBetId(string playerId, string requestId)
     var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{playerId}\n{requestId}"));
     return Convert.ToHexString(hash[..16]).ToLowerInvariant();
 }
-
-static async Task<SettlementDelivery> DeliverSettlement(
-    RoundView round,
-    GameStore store,
-    WalletClient wallet,
-    LeaderboardClient leaderboard,
-    CancellationToken cancellationToken)
-{
-    var walletDelivered = true;
-    foreach (var order in store.PendingOutbox(round.RoundId))
-    {
-        try
-        {
-            if (await wallet.BookAsync(
-                order.EntryId,
-                order.PlayerId,
-                order.Amount,
-                order.Type,
-                order.RoundId,
-                order.BetId,
-                cancellationToken))
-            {
-                store.MarkOutboxDelivered(order.EntryId);
-            }
-            else
-            {
-                walletDelivered = false;
-            }
-        }
-        catch (HttpRequestException)
-        {
-            walletDelivered = false;
-        }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            walletDelivered = false;
-        }
-    }
-
-    var leaderboardReported = round.LeaderboardReported
-        || await leaderboard.ReportAsync(
-            round.RoundId,
-            store.LeaderboardResults(round.RoundId),
-            cancellationToken);
-    if (leaderboardReported)
-    {
-        store.MarkLeaderboardReported(round.RoundId);
-    }
-
-    return new(walletDelivered, leaderboardReported);
-}
-
-public sealed record CloseRoundRequest(string? RoundId);
-public sealed record SettlementDelivery(bool WalletDelivered, bool LeaderboardReported);
 
 public partial class Program;

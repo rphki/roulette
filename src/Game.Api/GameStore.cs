@@ -3,10 +3,17 @@ using Microsoft.Data.Sqlite;
 
 namespace Game.Api;
 
-public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment environment)
+public sealed class GameStore(
+    IConfiguration configuration,
+    IWebHostEnvironment environment,
+    TimeProvider? time = null)
 {
     private readonly string connectionString = BuildConnectionString(configuration, environment);
+    private readonly TimeProvider clock = time ?? TimeProvider.System;
+    private readonly CroupierDurations durations = CroupierDurations.Read(configuration);
     private readonly object gate = new();
+
+    public DateTimeOffset UtcNow => clock.GetUtcNow();
 
     public void Initialize()
     {
@@ -31,7 +38,8 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
                     ClosedAt TEXT NULL,
                     WinningNumber INTEGER NULL,
                     RulesVersion TEXT NOT NULL,
-                    LeaderboardReported INTEGER NOT NULL DEFAULT 0
+                    LeaderboardReported INTEGER NOT NULL DEFAULT 0,
+                    PhaseEndsAt TEXT NULL
                 );
                 CREATE TABLE IF NOT EXISTS Bets(
                     BetId TEXT PRIMARY KEY,
@@ -71,6 +79,20 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
                 CREATE INDEX IF NOT EXISTS IX_Decisions_RequestId ON BetDecisions(RequestId);
                 """;
             command.ExecuteNonQuery();
+            EnsureColumn(connection, "Rounds", "PhaseEndsAt", "TEXT NULL");
+            using (var migrate = connection.CreateCommand())
+            {
+                migrate.CommandText =
+                    """
+                    UPDATE Rounds
+                    SET Status='place-bets', PhaseEndsAt=$at
+                    WHERE Status='open'
+                    """;
+                migrate.Parameters.AddWithValue(
+                    "$at",
+                    clock.GetUtcNow().Add(durations.PlaceBets).ToString("O"));
+                migrate.ExecuteNonQuery();
+            }
 
             EnsureTable(connection, "classic", "Classic Table");
             EnsureTable(connection, "vip", "High Roller Table");
@@ -171,7 +193,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             roundCommand.Transaction = transaction;
             roundCommand.CommandText =
                 """
-                SELECT r.RoundId,r.Status
+                SELECT r.RoundId,r.Status,r.PhaseEndsAt
                 FROM Tables t JOIN Rounds r ON r.RoundId=t.CurrentRoundId
                 WHERE t.TableId=$table
                 """;
@@ -185,14 +207,15 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
 
             var roundId = reader.GetString(0);
             var status = reader.GetString(1);
+            var phaseEndsAt = reader.IsDBNull(2) ? (DateTimeOffset?)null : DateTimeOffset.Parse(reader.GetString(2));
             reader.Close();
-            if (status != "open")
+            if (!IsBettingOpen(status, phaseEndsAt))
             {
                 transaction.Rollback();
                 return new(AcceptBetStatus.RoundClosed, null);
             }
 
-            var acceptedAt = DateTimeOffset.UtcNow;
+            var acceptedAt = clock.GetUtcNow();
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText =
@@ -267,42 +290,10 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
                 return current;
             }
 
-            var winningNumber = source.Next();
-            if (winningNumber is < 0 or > 36)
-            {
-                throw new InvalidOperationException("Winning number must be from 0 to 36.");
-            }
+            var winningNumber = NextNumber(source);
+            WriteScores(connection, transaction, current, winningNumber);
 
-            foreach (var bet in current.Bets)
-            {
-                var scoreDelta = BettingRules.ScoreDelta(bet.Bet, bet.Stake, winningNumber);
-                var payoutEntryId = scoreDelta > 0 ? $"payout:{bet.BetId}" : null;
-                Execute(
-                    connection,
-                    transaction,
-                    "UPDATE Bets SET ScoreDelta=$score,PayoutLedgerEntryId=$payout WHERE BetId=$bet",
-                    ("$score", scoreDelta),
-                    ("$payout", payoutEntryId),
-                    ("$bet", bet.BetId));
-                if (payoutEntryId is not null)
-                {
-                    var credit = bet.Stake + BettingRules.Payout(bet.Bet, bet.Stake);
-                    Execute(
-                        connection,
-                        transaction,
-                        """
-                        INSERT OR IGNORE INTO Outbox(EntryId,PlayerId,Amount,Type,RoundId,BetId)
-                        VALUES($entry,$player,$amount,'payout',$round,$bet)
-                        """,
-                        ("$entry", payoutEntryId),
-                        ("$player", bet.PlayerId),
-                        ("$amount", credit),
-                        ("$round", currentId),
-                        ("$bet", bet.BetId));
-                }
-            }
-
-            var closedAt = DateTimeOffset.UtcNow;
+            var closedAt = clock.GetUtcNow();
             Execute(
                 connection,
                 transaction,
@@ -315,17 +306,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
                 ("$round", currentId));
 
             var nextRoundId = Guid.NewGuid().ToString("N");
-            Execute(
-                connection,
-                transaction,
-                """
-                INSERT INTO Rounds(RoundId,TableId,Status,OpenedAt,RulesVersion)
-                VALUES($round,$table,'open',$at,$rules)
-                """,
-                ("$round", nextRoundId),
-                ("$table", tableId),
-                ("$at", DateTimeOffset.UtcNow.ToString("O")),
-                ("$rules", BettingRules.RulesVersion));
+            InsertPlaceBetsRound(connection, transaction, nextRoundId, tableId, closedAt);
             Execute(
                 connection,
                 transaction,
@@ -337,6 +318,25 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             return GetRound(connection, currentId)!;
         }
     }
+
+    public IReadOnlyList<PhaseChange> AdvanceDue(IWinningNumberSource source)
+    {
+        lock (gate)
+        {
+            using var connection = Open();
+            var changes = new List<PhaseChange>();
+            foreach (var tableId in new[] { "classic", "vip" })
+            {
+                using var transaction = connection.BeginTransaction();
+                AdvanceTable(connection, transaction, tableId, source, changes);
+                transaction.Commit();
+            }
+
+            return changes;
+        }
+    }
+
+    public bool IsBettingOpen(RoundView round) => IsBettingOpen(round.Status, round.PhaseEndsAt);
 
     public IReadOnlyList<OutboxOrder> PendingOutbox(string roundId)
     {
@@ -371,7 +371,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
         command.CommandText =
             """
             SELECT RoundId FROM Rounds r
-            WHERE Status='settled' AND (
+            WHERE Status IN ('settled','result') AND (
                 LeaderboardReported=0 OR EXISTS(
                     SELECT 1 FROM Outbox o
                     WHERE o.RoundId=r.RoundId AND o.DeliveredAt IS NULL
@@ -510,6 +510,254 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
         return history;
     }
 
+    private bool IsBettingOpen(string status, DateTimeOffset? phaseEndsAt)
+    {
+        var closesAt = status switch
+        {
+            "place-bets" => phaseEndsAt?.Add(durations.LastBets) ?? DateTimeOffset.MaxValue,
+            "last-bets" => phaseEndsAt ?? DateTimeOffset.MaxValue,
+            _ => (DateTimeOffset?)null
+        };
+        return closesAt is not null && clock.GetUtcNow() < closesAt.Value;
+    }
+
+    private void AdvanceTable(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string tableId,
+        IWinningNumberSource source,
+        List<PhaseChange> changes)
+    {
+        for (var step = 0; step < 8; step++)
+        {
+            var currentId = Scalar<string>(
+                connection,
+                transaction,
+                "SELECT CurrentRoundId FROM Tables WHERE TableId=$value",
+                tableId);
+            if (currentId is null)
+            {
+                return;
+            }
+
+            var round = GetRound(connection, currentId, transaction)!;
+            var now = clock.GetUtcNow();
+            if (round.Status == "settled")
+            {
+                return;
+            }
+
+            if (round.PhaseEndsAt is null)
+            {
+                SetPhase(connection, transaction, currentId, round.Status, now);
+                continue;
+            }
+
+            if (now < round.PhaseEndsAt.Value)
+            {
+                return;
+            }
+
+            var deadline = round.PhaseEndsAt.Value;
+            switch (round.Status)
+            {
+                case "place-bets":
+                    SetPhase(connection, transaction, currentId, "last-bets", deadline.Add(durations.LastBets));
+                    changes.Add(new(tableId, currentId, "last-bets"));
+                    break;
+                case "last-bets":
+                    SetPhase(
+                        connection,
+                        transaction,
+                        currentId,
+                        "rien-ne-va-plus",
+                        deadline.Add(durations.RienNeVaPlus));
+                    changes.Add(new(tableId, currentId, "rien-ne-va-plus"));
+                    break;
+                case "rien-ne-va-plus":
+                    var drawn = round.WinningNumber ?? NextNumber(source);
+                    SetPhase(
+                        connection,
+                        transaction,
+                        currentId,
+                        "spinning",
+                        deadline.Add(durations.Spinning),
+                        drawn);
+                    changes.Add(new(tableId, currentId, "spinning"));
+                    break;
+                case "spinning":
+                    var winningNumber = round.WinningNumber ?? NextNumber(source);
+                    WriteScores(connection, transaction, round, winningNumber);
+                    Execute(
+                        connection,
+                        transaction,
+                        """
+                        UPDATE Rounds
+                        SET Status='result',ClosedAt=$at,WinningNumber=$number,PhaseEndsAt=$ends
+                        WHERE RoundId=$round
+                        """,
+                        ("$at", deadline.ToString("O")),
+                        ("$number", winningNumber),
+                        ("$ends", deadline.Add(durations.Result).ToString("O")),
+                        ("$round", currentId));
+                    changes.Add(new(tableId, currentId, "result"));
+                    break;
+                case "result":
+                    Execute(
+                        connection,
+                        transaction,
+                        "UPDATE Rounds SET Status='settled' WHERE RoundId=$round",
+                        ("$round", currentId));
+                    var openedAt = deadline;
+                    if (openedAt.Add(durations.PlaceBets) <= now)
+                    {
+                        openedAt = now;
+                    }
+
+                    var nextRoundId = Guid.NewGuid().ToString("N");
+                    InsertPlaceBetsRound(connection, transaction, nextRoundId, tableId, openedAt);
+                    Execute(
+                        connection,
+                        transaction,
+                        "UPDATE Tables SET LastRoundId=$last,CurrentRoundId=$next WHERE TableId=$table",
+                        ("$last", currentId),
+                        ("$next", nextRoundId),
+                        ("$table", tableId));
+                    changes.Add(new(tableId, nextRoundId, "place-bets"));
+                    return;
+                default:
+                    SetPhase(connection, transaction, currentId, "place-bets", now.Add(durations.PlaceBets));
+                    changes.Add(new(tableId, currentId, "place-bets"));
+                    return;
+            }
+        }
+    }
+
+    private void InsertPlaceBetsRound(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string roundId,
+        string tableId,
+        DateTimeOffset openedAt)
+    {
+        Execute(
+            connection,
+            transaction,
+            """
+            INSERT INTO Rounds(RoundId,TableId,Status,OpenedAt,RulesVersion,PhaseEndsAt)
+            VALUES($round,$table,'place-bets',$at,$rules,$ends)
+            """,
+            ("$round", roundId),
+            ("$table", tableId),
+            ("$at", openedAt.ToString("O")),
+            ("$rules", BettingRules.RulesVersion),
+            ("$ends", openedAt.Add(durations.PlaceBets).ToString("O")));
+    }
+
+    private static void WriteScores(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        RoundView current,
+        int winningNumber)
+    {
+        foreach (var bet in current.Bets)
+        {
+            var scoreDelta = BettingRules.ScoreDelta(bet.Bet, bet.Stake, winningNumber);
+            var payoutEntryId = scoreDelta > 0 ? $"payout:{bet.BetId}" : null;
+            Execute(
+                connection,
+                transaction,
+                "UPDATE Bets SET ScoreDelta=$score,PayoutLedgerEntryId=$payout WHERE BetId=$bet",
+                ("$score", scoreDelta),
+                ("$payout", payoutEntryId),
+                ("$bet", bet.BetId));
+            if (payoutEntryId is not null)
+            {
+                var credit = bet.Stake + BettingRules.Payout(bet.Bet, bet.Stake);
+                Execute(
+                    connection,
+                    transaction,
+                    """
+                    INSERT OR IGNORE INTO Outbox(EntryId,PlayerId,Amount,Type,RoundId,BetId)
+                    VALUES($entry,$player,$amount,'payout',$round,$bet)
+                    """,
+                    ("$entry", payoutEntryId),
+                    ("$player", bet.PlayerId),
+                    ("$amount", credit),
+                    ("$round", current.RoundId),
+                    ("$bet", bet.BetId));
+            }
+        }
+    }
+
+    private static int NextNumber(IWinningNumberSource source)
+    {
+        var winningNumber = source.Next();
+        if (winningNumber is < 0 or > 36)
+        {
+            throw new InvalidOperationException("Winning number must be from 0 to 36.");
+        }
+
+        return winningNumber;
+    }
+
+    private static void SetPhase(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string roundId,
+        string status,
+        DateTimeOffset phaseEndsAt,
+        int? winningNumber = null)
+    {
+        if (winningNumber is null)
+        {
+            Execute(
+                connection,
+                transaction,
+                "UPDATE Rounds SET Status=$status,PhaseEndsAt=$ends WHERE RoundId=$round",
+                ("$status", status),
+                ("$ends", phaseEndsAt.ToString("O")),
+                ("$round", roundId));
+            return;
+        }
+
+        Execute(
+            connection,
+            transaction,
+            """
+            UPDATE Rounds
+            SET Status=$status,PhaseEndsAt=$ends,WinningNumber=$number
+            WHERE RoundId=$round
+            """,
+            ("$status", status),
+            ("$ends", phaseEndsAt.ToString("O")),
+            ("$number", winningNumber.Value),
+            ("$round", roundId));
+    }
+
+    private static void EnsureColumn(
+        SqliteConnection connection,
+        string table,
+        string column,
+        string definition)
+    {
+        using var info = connection.CreateCommand();
+        info.CommandText = $"PRAGMA table_info({table})";
+        using var reader = info.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+        }
+
+        reader.Close();
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition}";
+        alter.ExecuteNonQuery();
+    }
+
     private static string BuildConnectionString(
         IConfiguration configuration,
         IWebHostEnvironment environment)
@@ -532,7 +780,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
         return connection;
     }
 
-    private static void EnsureTable(SqliteConnection connection, string tableId, string name)
+    private void EnsureTable(SqliteConnection connection, string tableId, string name)
     {
         using var transaction = connection.BeginTransaction();
         using var exists = connection.CreateCommand();
@@ -542,17 +790,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
         if (exists.ExecuteScalar() is null)
         {
             var roundId = Guid.NewGuid().ToString("N");
-            Execute(
-                connection,
-                transaction,
-                """
-                INSERT INTO Rounds(RoundId,TableId,Status,OpenedAt,RulesVersion)
-                VALUES($round,$table,'open',$at,$rules)
-                """,
-                ("$round", roundId),
-                ("$table", tableId),
-                ("$at", DateTimeOffset.UtcNow.ToString("O")),
-                ("$rules", BettingRules.RulesVersion));
+            InsertPlaceBetsRound(connection, transaction, roundId, tableId, clock.GetUtcNow());
             Execute(
                 connection,
                 transaction,
@@ -574,7 +812,7 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
         command.Transaction = transaction;
         command.CommandText =
             """
-            SELECT RoundId,TableId,Status,OpenedAt,ClosedAt,WinningNumber,RulesVersion,LeaderboardReported
+            SELECT RoundId,TableId,Status,OpenedAt,ClosedAt,WinningNumber,RulesVersion,LeaderboardReported,PhaseEndsAt
             FROM Rounds WHERE RoundId=$round
             """;
         command.Parameters.AddWithValue("$round", roundId);
@@ -593,7 +831,8 @@ public sealed class GameStore(IConfiguration configuration, IWebHostEnvironment 
             reader.IsDBNull(5) ? null : ReadInt32(reader, 5),
             reader.GetString(6),
             [],
-            ReadInt32(reader, 7) != 0);
+            ReadInt32(reader, 7) != 0,
+            reader.IsDBNull(8) ? null : DateTimeOffset.Parse(reader.GetString(8)));
         reader.Close();
         return view with { Bets = ReadBets(connection, roundId, transaction) };
     }
@@ -731,3 +970,4 @@ public sealed record OutboxOrder(
     string Type,
     string RoundId,
     string BetId);
+public readonly record struct PhaseChange(string TableId, string RoundId, string Phase);

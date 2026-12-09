@@ -42,7 +42,12 @@ public sealed record RoundView(
     int? WinningNumber,
     string RulesVersion,
     IReadOnlyList<BetView> Bets,
-    bool LeaderboardReported);
+    bool LeaderboardReported,
+    DateTimeOffset? PhaseEndsAt)
+{
+    public RoundView WithoutHiddenNumber() =>
+        Status is "result" or "settled" ? this : this with { WinningNumber = null };
+}
 public sealed record TableSummary(
     string TableId,
     string Name,
@@ -55,7 +60,11 @@ public sealed record TableState(
     RoundView CurrentRound,
     RoundView? LastRound,
     IReadOnlyList<BetView> OwnOpenBets,
-    int? Balance);
+    int? Balance,
+    DateTimeOffset ServerNow,
+    string Phase,
+    DateTimeOffset? PhaseEndsAt,
+    bool BettingOpen);
 public sealed record BetDecision(
     string RequestId,
     string? RoundId,

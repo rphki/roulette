@@ -79,7 +79,19 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 }
 #table-view[hidden] { display: none; }
 #table-view .row { justify-content: space-between; }
-#round-status { opacity: .9; font-size: .85rem; }
+#round-status { opacity: .95; font-size: .95rem; font-variant-numeric: tabular-nums; }
+#round-status.last-bets {
+  color: #1a1203;
+  background: #ffe08a;
+  font-weight: 800;
+  border-radius: .35rem;
+  padding: .05rem .45rem;
+}
+#round-status.spinning { animation: spin-pulse .8s ease-in-out infinite; }
+#round-status.closed { color: #ffe08a; font-weight: 700; }
+@keyframes spin-pulse { 50% { opacity: .45; } }
+button:disabled, input:disabled { opacity: .45; cursor: default; }
+label:has(input:disabled) { opacity: .45; cursor: default; }
 #bet-form[hidden] { display: none; }
 .felt-row {
   width: max-content;
@@ -133,7 +145,6 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .outside label.black { background: #111; }
 .actions { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
 .actions input { width: 100%; }
-#close-round { width: 100%; }
 .side {
   min-height: 0;
   height: 100%;

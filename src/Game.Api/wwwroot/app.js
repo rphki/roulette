@@ -2,6 +2,19 @@ const red = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 
 let token = localStorage.getItem("roulette-token");
 let currentTable = null;
 let currentRound = null;
+let phase = null;
+let phaseEndsAtMs = null;
+let bettingOpen = false;
+let clockOffset = 0;
+let revealedNumber = null;
+const phaseLabel = status => ({
+  "place-bets": "Place your bets",
+  "last-bets": "Last bets",
+  "rien-ne-va-plus": "Rien ne va plus",
+  spinning: "Spinning",
+  result: "Result",
+  settled: "Settled"
+})[status] || status;
 const $ = id => document.getElementById(id);
 const auth = () => token ? { Authorization: `Bearer ${token}` } : {};
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({
@@ -110,18 +123,26 @@ $("topup").addEventListener("click", async () => {
   }
 });
 
-$("close-round").addEventListener("click", async () => {
-  try {
-    await json(`/api/tables/${currentTable}/close`, {
-      method: "POST",
-      body: JSON.stringify({ roundId: currentRound })
-    });
-    showNotice("Round closed.");
-    await loadTable();
-  } catch (error) {
-    showNotice(error.message);
+function renderPhase() {
+  const el = $("round-status");
+  if (!phase) {
+    return;
   }
-});
+
+  el.classList.toggle("last-bets", phase === "last-bets");
+  el.classList.toggle("spinning", phase === "spinning");
+  el.classList.toggle("closed", phase === "rien-ne-va-plus" || phase === "spinning" || phase === "result");
+  const remainMs = phaseEndsAtMs == null ? null : phaseEndsAtMs - (Date.now() + clockOffset);
+  const remain = remainMs == null ? null : Math.max(0, Math.ceil(remainMs / 1000));
+  const countdown = remain == null ? "" : ` · ${remain}s`;
+  const result = phase === "result" && revealedNumber != null ? ` · ${revealedNumber}` : "";
+  el.textContent = `${phaseLabel(phase)}${result}${countdown}`;
+  const locked = !bettingOpen || (phase === "last-bets" && remainMs != null && remainMs <= 0);
+  document.querySelectorAll("#number-grid input, .outside input, #bet-form input, #bet-form button")
+    .forEach(control => {
+      control.disabled = locked;
+    });
+}
 
 $("bet-form").addEventListener("submit", async event => {
   event.preventDefault();
@@ -179,7 +200,7 @@ async function loadLobby() {
   try {
     const tables = await json("/api/tables");
     $("tables").innerHTML = tables.map(table =>
-      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p>${table.status} · ${table.openBetCount} bets</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
+      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p>${esc(phaseLabel(table.status))} · ${table.openBetCount} bets</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
     ).join("");
     document.querySelectorAll("[data-table]").forEach(button => {
       button.onclick = async () => {
@@ -203,14 +224,21 @@ async function loadTable() {
   try {
     const state = await json(`/api/tables/${currentTable}`);
     currentRound = state.currentRound.roundId;
+    phase = state.phase;
+    phaseEndsAtMs = state.phaseEndsAt ? new Date(state.phaseEndsAt).getTime() : null;
+    bettingOpen = state.bettingOpen === true;
+    clockOffset = new Date(state.serverNow).getTime() - Date.now();
+    revealedNumber = state.phase === "result" ? state.currentRound.winningNumber : null;
     $("table-name").textContent = state.table.name;
-    $("round-status").textContent = `Round ${currentRound.slice(0, 8)} is ${state.currentRound.status}`;
     $("balance").textContent = state.balance == null ? "Spectator" : `Balance: ${state.balance}`;
     $("bet-form").hidden = state.balance == null;
+    renderPhase();
     $("open-bets").innerHTML = state.ownOpenBets.map(bet =>
       `<li>${bet.bet} · ${bet.stake}</li>`
     ).join("") || "<li>None</li>";
-    const last = state.lastRound;
+    const last = state.phase === "result" && state.currentRound.winningNumber != null
+      ? state.currentRound
+      : state.lastRound;
     $("last-result").innerHTML = last
       ? `<div class="last-block"><div class="winning ${numberTone(last.winningNumber)}">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
         `<tr><td>${esc(b.playerName)}</td>${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
@@ -258,4 +286,5 @@ setInterval(() => {
   if (currentTable) {
     loadTable();
   }
-}, 3000);
+}, 1000);
+setInterval(renderPhase, 100);
