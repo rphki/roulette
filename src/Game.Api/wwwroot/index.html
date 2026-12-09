@@ -9,62 +9,64 @@
 <body>
   <header>
     <h1>Roulette</h1>
-    <span id="identity">Spectating</span>
-    <button id="logout" hidden>Log out</button>
-  </header>
-  <main>
-    <p id="status" class="status" role="status"></p>
-    <section id="login">
-      <h2>Log in</h2>
-      <form id="login-form">
+    <div id="login">
+      <form id="login-form" title="Test accounts: alice/password and bob/password. Start Identity (:5103) and Wallet (:5104) with Game.">
         <input id="username" value="alice" aria-label="Username" required>
         <input id="password" value="password" type="password" aria-label="Password" required>
         <button>Log in</button>
       </form>
-      <p class="hint">Test accounts: alice/password and bob/password. Start Identity (:5103) and Wallet (:5104) with Game.</p>
-    </section>
-
-    <section>
+    </div>
+    <span id="identity">Spectating</span>
+    <button id="topup" hidden>Top up 50</button>
+    <button id="logout" hidden>Log out</button>
+  </header>
+  <p id="status" class="status" role="status"></p>
+  <div class="layout">
+    <aside class="lobby">
       <h2>Lobby</h2>
       <div id="tables" class="cards"></div>
-    </section>
-
-    <section id="table-view" hidden>
-      <div class="row">
-        <h2 id="table-name"></h2>
-        <button id="back">Lobby</button>
-        <button id="topup">Top up 50</button>
-        <strong id="balance"></strong>
-      </div>
-      <p id="round-status"></p>
-      <form id="bet-form">
-        <div class="outside">
-          <label><input type="radio" name="bet" value="even" checked>Even</label>
-          <label><input type="radio" name="bet" value="odd">Odd</label>
-          <label><input type="radio" name="bet" value="red">Red</label>
-          <label><input type="radio" name="bet" value="black">Black</label>
+    </aside>
+    <section class="table-pane" aria-label="Table">
+      <p id="table-prompt">Pick a table.</p>
+      <div id="table-view" hidden>
+        <div class="row">
+          <h2 id="table-name"></h2>
+          <p id="round-status"></p>
+          <strong id="balance"></strong>
         </div>
         <div id="number-grid" class="number-grid"></div>
-        <label>Stake <input id="stake" type="number" min="1" max="10" value="1"></label>
-        <button>Place bet</button>
-      </form>
-      <button id="close-round">Close and draw</button>
-      <p id="notice"></p>
-      <h3>Your open bets</h3>
-      <ul id="open-bets"></ul>
-      <h3>Last result</h3>
-      <div id="last-result">No completed round yet.</div>
+        <div class="outside">
+          <label><input type="radio" name="bet" form="bet-form" value="even" checked>Even</label>
+          <label><input type="radio" name="bet" form="bet-form" value="odd">Odd</label>
+          <label class="red"><input type="radio" name="bet" form="bet-form" value="red">Red</label>
+          <label class="black"><input type="radio" name="bet" form="bet-form" value="black">Black</label>
+        </div>
+        <form id="bet-form" class="actions">
+          <label>Stake <input id="stake" type="number" min="1" max="10" value="1"></label>
+          <button>Place bet</button>
+        </form>
+        <button id="close-round" type="button">Close and draw</button>
+      </div>
     </section>
-
-    <section>
-      <h2>Leaderboard</h2>
-      <ol id="leaderboard"></ol>
-    </section>
-    <section id="history-section" hidden>
-      <h2>Your history</h2>
-      <div id="history"></div>
-    </section>
-  </main>
+    <aside class="side">
+      <section>
+        <h2>Leaderboard</h2>
+        <ol id="leaderboard"></ol>
+      </section>
+      <section class="log">
+        <h2>Log</h2>
+        <p id="notice"></p>
+        <h3>Open bets</h3>
+        <ul id="open-bets"><li>None</li></ul>
+        <h3>Last result</h3>
+        <div id="last-result">No completed round yet.</div>
+        <div id="history-section" hidden>
+          <h3>Your history</h3>
+          <div id="history"></div>
+        </div>
+      </section>
+    </aside>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

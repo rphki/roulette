@@ -36,8 +36,8 @@ async function json(url, options = {}) {
 
 for (let n = 0; n <= 36; n++) {
   const label = document.createElement("label");
-  label.className = n === 0 ? "" : red.has(n) ? "red" : "black";
-  label.innerHTML = `<input type="radio" name="bet" value="number:${n}">${n}`;
+  label.className = n === 0 ? "zero" : red.has(n) ? "red" : "black";
+  label.innerHTML = `<input type="radio" name="bet" form="bet-form" value="number:${n}">${n}`;
   $("number-grid").append(label);
 }
 
@@ -56,7 +56,9 @@ $("login-form").addEventListener("submit", async event => {
     token = session.token;
     localStorage.setItem("roulette-token", token);
     await refreshMe();
-    showStatus(`Signed in as ${session.playerName || $("username").value}.`);
+    if (token) {
+      showStatus("");
+    }
   } catch (error) {
     token = null;
     localStorage.removeItem("roulette-token");
@@ -76,12 +78,6 @@ $("logout").addEventListener("click", async () => {
   localStorage.removeItem("roulette-token");
   showStatus("Signed out.");
   await refreshMe();
-});
-
-$("back").addEventListener("click", () => {
-  currentTable = null;
-  $("table-view").hidden = true;
-  showNotice("");
 });
 
 $("topup").addEventListener("click", async () => {
@@ -130,6 +126,7 @@ async function refreshMe() {
   if (!token) {
     $("identity").textContent = "Spectating";
     $("logout").hidden = true;
+    $("topup").hidden = true;
     $("login").hidden = false;
     $("history-section").hidden = true;
     return;
@@ -139,6 +136,7 @@ async function refreshMe() {
     const me = await json("/api/me");
     $("identity").textContent = `${me.playerName} · ${me.balance} points`;
     $("logout").hidden = false;
+    $("topup").hidden = false;
     $("login").hidden = true;
     $("history-section").hidden = false;
     await loadHistory();
@@ -147,6 +145,7 @@ async function refreshMe() {
     localStorage.removeItem("roulette-token");
     $("identity").textContent = "Spectating";
     $("logout").hidden = true;
+    $("topup").hidden = true;
     $("login").hidden = false;
     $("history-section").hidden = true;
     showStatus(
@@ -160,11 +159,12 @@ async function loadLobby() {
   try {
     const tables = await json("/api/tables");
     $("tables").innerHTML = tables.map(table =>
-      `<article class="card"><h3>${table.name}</h3><p>${table.status} · ${table.openBetCount} bets</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
+      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p>${table.status} · ${table.openBetCount} bets</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
     ).join("");
     document.querySelectorAll("[data-table]").forEach(button => {
       button.onclick = async () => {
         currentTable = button.dataset.table;
+        $("table-prompt").hidden = true;
         $("table-view").hidden = false;
         showNotice("");
         await loadTable();
@@ -187,7 +187,6 @@ async function loadTable() {
     $("round-status").textContent = `Round ${currentRound.slice(0, 8)} is ${state.currentRound.status}`;
     $("balance").textContent = state.balance == null ? "Spectator" : `Balance: ${state.balance}`;
     $("bet-form").hidden = state.balance == null;
-    $("topup").hidden = state.balance == null;
     $("open-bets").innerHTML = state.ownOpenBets.map(bet =>
       `<li>${bet.bet} · ${bet.stake}</li>`
     ).join("") || "<li>None</li>";
