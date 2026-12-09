@@ -34,11 +34,14 @@
     </aside>
     <section class="table-pane" aria-label="Table">
       <p id="table-prompt">Pick a table.</p>
-      <div id="table-view" hidden>
+      <div id="table-view" class="is-placeholder" inert>
         <div class="row">
           <h2 id="table-name"></h2>
-          <p id="round-status"></p>
           <strong id="balance"></strong>
+        </div>
+        <div class="phase-line">
+          <p id="round-status"></p>
+          <span id="round-clock"></span>
         </div>
         <div class="stage">
           <div id="wheel" class="wheel" role="img" aria-label="Roulette wheel"></div>

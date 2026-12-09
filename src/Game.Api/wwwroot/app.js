@@ -9,19 +9,23 @@ let clockOffset = 0;
 let revealedNumber = null;
 let spinningSeconds = 8;
 let wheelNumber = null;
-const phaseLabel = status => ({
+const phaseNames = {
   "place-bets": "Place your bets",
   "last-bets": "Last bets",
   "rien-ne-va-plus": "Rien ne va plus",
   spinning: "Spinning",
   result: "Result",
   settled: "Settled"
-})[status] || status;
+};
+const phaseLabel = status => phaseNames[status] || status;
 const $ = id => document.getElementById(id);
 const auth = () => token ? { Authorization: `Bearer ${token}` } : {};
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 }[ch]));
+const phaseGhosts = Object.values(phaseNames)
+  .map(label => `<span>${esc(label)} · 00 bets</span>`)
+  .join("");
 const betLabel = bet => bet.startsWith("number:") ? bet.slice("number:".length) : bet;
 const scoreCell = value => `<td class="num${Number(value) < 0 ? " neg" : ""}">${esc(value)}</td>`;
 const betTone = label => {
@@ -291,7 +295,10 @@ $("topup").addEventListener("click", async () => {
 
 function renderPhase() {
   const el = $("round-status");
+  const clock = $("round-clock");
   if (!phase) {
+    el.textContent = "";
+    clock.textContent = "";
     return;
   }
 
@@ -300,9 +307,9 @@ function renderPhase() {
   el.classList.toggle("closed", phase === "rien-ne-va-plus" || phase === "spinning" || phase === "result");
   const remainMs = phaseEndsAtMs == null ? null : phaseEndsAtMs - (Date.now() + clockOffset);
   const remain = remainMs == null ? null : Math.max(0, Math.ceil(remainMs / 1000));
-  const countdown = remain == null ? "" : ` · ${remain}s`;
   const result = phase === "result" && revealedNumber != null ? ` · ${revealedNumber}` : "";
-  el.textContent = `${phaseLabel(phase)}${result}${countdown}`;
+  el.textContent = `${phaseLabel(phase)}${result}`;
+  clock.textContent = remain == null ? "" : `${remain}s`;
   wheelRoot.setAttribute("aria-label", wheelLabel());
   renderWheel();
   const locked = !bettingOpen || (phase === "last-bets" && remainMs != null && remainMs <= 0);
@@ -368,13 +375,14 @@ async function loadLobby() {
   try {
     const tables = await json("/api/tables");
     $("tables").innerHTML = tables.map(table =>
-      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p>${esc(phaseLabel(table.status))} · ${table.openBetCount} bets</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
+      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p class="card-phase"><span>${esc(phaseLabel(table.status))} · ${table.openBetCount} bets</span>${phaseGhosts}</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
     ).join("");
     document.querySelectorAll("[data-table]").forEach(button => {
       button.onclick = async () => {
         currentTable = button.dataset.table;
         $("table-prompt").hidden = true;
-        $("table-view").hidden = false;
+        $("table-view").classList.remove("is-placeholder");
+        $("table-view").inert = false;
         showNotice("");
         await loadTable();
       };

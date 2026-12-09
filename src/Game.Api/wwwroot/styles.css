@@ -51,9 +51,13 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; }
 .card h3, .card p { margin: 0; }
 .card p { font-size: .8rem; }
+.card-phase { display: grid; white-space: nowrap; }
+.card-phase > span { grid-area: 1 / 1; }
+.card-phase > span:not(:first-child) { visibility: hidden; }
 .card button { margin-top: .25rem; padding: .2rem .4rem; }
 .card.selected { outline: 2px solid #e6b94a; }
 .table-pane {
+  position: relative;
   width: max-content;
   max-width: 100%;
   min-height: 0;
@@ -63,7 +67,15 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   background: #0c6a3c;
   overflow: hidden;
 }
-#table-prompt { margin: auto; }
+#table-prompt {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+#table-prompt[hidden] { display: none; }
 #table-view {
   width: max-content;
   max-width: 100%;
@@ -73,13 +85,28 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   flex-direction: column;
   gap: .25rem;
 }
-#table-view > .row {
+#table-view.is-placeholder { visibility: hidden; }
+#table-view > .row,
+.phase-line {
   width: 0;
   min-width: 100%;
 }
-#table-view[hidden] { display: none; }
 #table-view .row { justify-content: space-between; }
-#round-status { opacity: .95; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.phase-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 1.8em;
+}
+#round-status { font-size: 1.2em; font-weight: 700; }
+#round-clock {
+  margin-left: auto;
+  font-size: .95rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  opacity: .95;
+}
 #round-status.last-bets {
   color: #1a1203;
   background: #ffe08a;
