@@ -234,11 +234,12 @@ async function loadLeaderboard() {
 async function loadHistory() {
   try {
     const rows = await json("/api/history");
-    $("history").innerHTML = rows.length
-      ? `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="num">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${rows.map(row =>
+    const body = rows.length
+      ? rows.map(row =>
         `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}<td class="num">${esc(row.winningNumber)}</td>${scoreCell(row.scoreDelta)}<td><a class="receipt" href="/api/rounds/${esc(row.roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td></tr>`
-      ).join("")}</tbody></table>`
-      : "No games yet.";
+      ).join("")
+      : `<tr><td colspan="5">No games yet.</td></tr>`;
+    $("history").innerHTML = `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="num">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${body}</tbody></table>`;
   } catch {
     $("history").textContent = "History unavailable.";
   }
