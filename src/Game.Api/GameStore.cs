@@ -95,7 +95,7 @@ public sealed class GameStore(
             }
 
             EnsureTable(connection, "classic", "Classic Table");
-            EnsureTable(connection, "vip", "High Roller Table");
+            EnsureTable(connection, "vip", "VIP Table");
         }
     }
 
