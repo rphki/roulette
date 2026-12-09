@@ -1,6 +1,6 @@
 # Agent instructions · Roulette
 
-Read `SPEC.md` for behavior and acceptance. Read `ARCHITECTURE.md` before changing service boundaries, ports or data storage.
+Read `SPEC.md` for behavior and acceptance. Read `ARCHITECTURE.md` before changing service boundaries, ports, data storage, or in-process services such as the croupier and the settlement outbox. When a change moves one of those, update `ARCHITECTURE.md` in the same change.
 
 ## Stack
 
