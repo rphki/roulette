@@ -5,14 +5,16 @@ public sealed record CroupierDurations(
     TimeSpan LastBets,
     TimeSpan RienNeVaPlus,
     TimeSpan Spinning,
-    TimeSpan Result)
+    TimeSpan Result,
+    TimeSpan TableStartDelay)
 {
     public static CroupierDurations Read(IConfiguration configuration) => new(
         Seconds(configuration, "PlaceBetsSeconds", 20),
         Seconds(configuration, "LastBetsSeconds", 5),
         Seconds(configuration, "RienNeVaPlusSeconds", 2),
         Seconds(configuration, "SpinningSeconds", 8),
-        Seconds(configuration, "ResultSeconds", 5));
+        Seconds(configuration, "ResultSeconds", 5),
+        Seconds(configuration, "TableStartDelaySeconds", 10));
 
     private static TimeSpan Seconds(IConfiguration configuration, string key, int fallback)
     {

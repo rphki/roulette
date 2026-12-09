@@ -12,6 +12,11 @@ public sealed class GameStore(
     private readonly TimeProvider clock = time ?? TimeProvider.System;
     private readonly CroupierDurations durations = CroupierDurations.Read(configuration);
     private readonly object gate = new();
+    private static readonly (string Id, string Name)[] TableCatalog =
+    [
+        ("classic", "Classic Table"),
+        ("vip", "VIP Table")
+    ];
 
     public DateTimeOffset UtcNow => clock.GetUtcNow();
 
@@ -96,8 +101,18 @@ public sealed class GameStore(
                 migrate.ExecuteNonQuery();
             }
 
-            EnsureTable(connection, "classic", "Classic Table");
-            EnsureTable(connection, "vip", "VIP Table");
+            var started = clock.GetUtcNow();
+            for (var index = 0; index < TableCatalog.Length; index++)
+            {
+                var (tableId, name) = TableCatalog[index];
+                EnsureTable(
+                    connection,
+                    tableId,
+                    name,
+                    started.Add(durations.TableStartDelay * index));
+            }
+
+            StaggerCurrentRounds(connection);
         }
     }
 
@@ -327,7 +342,7 @@ public sealed class GameStore(
         {
             using var connection = Open();
             var changes = new List<PhaseChange>();
-            foreach (var tableId in new[] { "classic", "vip" })
+            foreach (var (tableId, _) in TableCatalog)
             {
                 using var transaction = connection.BeginTransaction();
                 AdvanceTable(connection, transaction, tableId, source, changes);
@@ -782,7 +797,78 @@ public sealed class GameStore(
         return connection;
     }
 
-    private void EnsureTable(SqliteConnection connection, string tableId, string name)
+    private void StaggerCurrentRounds(SqliteConnection connection)
+    {
+        if (durations.TableStartDelay <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        using var transaction = connection.BeginTransaction();
+        DateTimeOffset? anchorEnds = null;
+        for (var index = 0; index < TableCatalog.Length; index++)
+        {
+            var (roundId, ends) = CurrentPhaseEnds(connection, transaction, TableCatalog[index].Id);
+            if (index == 0)
+            {
+                anchorEnds = ends;
+                continue;
+            }
+
+            if (anchorEnds is null || ends is null || roundId is null)
+            {
+                continue;
+            }
+
+            var desired = durations.TableStartDelay * index;
+            var delta = ends.Value - anchorEnds.Value;
+            if ((delta - desired).Duration() < TimeSpan.FromSeconds(1)
+                || delta.Duration() >= TimeSpan.FromSeconds(1))
+            {
+                continue;
+            }
+
+            Execute(
+                connection,
+                transaction,
+                "UPDATE Rounds SET PhaseEndsAt=$ends WHERE RoundId=$round",
+                ("$ends", anchorEnds.Value.Add(desired).ToString("O")),
+                ("$round", roundId));
+        }
+
+        transaction.Commit();
+    }
+
+    private static (string? RoundId, DateTimeOffset? Ends) CurrentPhaseEnds(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string tableId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            """
+            SELECT r.RoundId, r.PhaseEndsAt
+            FROM Tables t JOIN Rounds r ON r.RoundId=t.CurrentRoundId
+            WHERE t.TableId=$table
+            """;
+        command.Parameters.AddWithValue("$table", tableId);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return (null, null);
+        }
+
+        return (
+            reader.GetString(0),
+            reader.IsDBNull(1) ? null : DateTimeOffset.Parse(reader.GetString(1)));
+    }
+
+    private void EnsureTable(
+        SqliteConnection connection,
+        string tableId,
+        string name,
+        DateTimeOffset openedAt)
     {
         using var transaction = connection.BeginTransaction();
         using var exists = connection.CreateCommand();
@@ -792,7 +878,7 @@ public sealed class GameStore(
         if (exists.ExecuteScalar() is null)
         {
             var roundId = Guid.NewGuid().ToString("N");
-            InsertPlaceBetsRound(connection, transaction, roundId, tableId, clock.GetUtcNow());
+            InsertPlaceBetsRound(connection, transaction, roundId, tableId, openedAt);
             Execute(
                 connection,
                 transaction,

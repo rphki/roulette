@@ -124,6 +124,54 @@ public sealed class CroupierTests
         Assert.Equal(6, fixture.Store.SpinningSeconds);
     }
 
+    [Fact]
+    public void Tables_Start_StaggeredByIndexTimesConfiguredDelay()
+    {
+        using var fixture = new StoreFixture(new Dictionary<string, string?>
+        {
+            ["Croupier:PlaceBetsSeconds"] = "20",
+            ["Croupier:TableStartDelaySeconds"] = "10"
+        });
+        var classic = fixture.Store.GetTable("classic")!.Value.Current;
+        var vip = fixture.Store.GetTable("vip")!.Value.Current;
+
+        Assert.Equal(classic.PhaseEndsAt!.Value.AddSeconds(10), vip.PhaseEndsAt);
+
+        fixture.Time.Now = classic.PhaseEndsAt.Value;
+        fixture.Store.AdvanceDue(new FixedNumber(4));
+
+        Assert.Equal("last-bets", fixture.Store.GetTable("classic")!.Value.Current.Status);
+        Assert.Equal("place-bets", fixture.Store.GetTable("vip")!.Value.Current.Status);
+    }
+
+    [Fact]
+    public void Tables_AlreadyInStep_ShiftOnce_AndASecondStartDoesNotShiftAgain()
+    {
+        using var fixture = new StoreFixture(new Dictionary<string, string?>
+        {
+            ["Croupier:PlaceBetsSeconds"] = "20",
+            ["Croupier:TableStartDelaySeconds"] = "0"
+        });
+        var classicEnds = fixture.Store.GetTable("classic")!.Value.Current.PhaseEndsAt;
+        Assert.Equal(classicEnds, fixture.Store.GetTable("vip")!.Value.Current.PhaseEndsAt);
+
+        var shifted = fixture.Reopen(new Dictionary<string, string?>
+        {
+            ["Croupier:PlaceBetsSeconds"] = "20",
+            ["Croupier:TableStartDelaySeconds"] = "10"
+        });
+        var vipEnds = shifted.GetTable("vip")!.Value.Current.PhaseEndsAt;
+        Assert.Equal(classicEnds!.Value.AddSeconds(10), vipEnds);
+        Assert.Equal(classicEnds, shifted.GetTable("classic")!.Value.Current.PhaseEndsAt);
+
+        var again = fixture.Reopen(new Dictionary<string, string?>
+        {
+            ["Croupier:PlaceBetsSeconds"] = "20",
+            ["Croupier:TableStartDelaySeconds"] = "10"
+        });
+        Assert.Equal(vipEnds, again.GetTable("vip")!.Value.Current.PhaseEndsAt);
+    }
+
     private static Dictionary<string, string?> Defaults() => new()
     {
         ["Croupier:PlaceBetsSeconds"] = "20",
@@ -154,6 +202,15 @@ public sealed class CroupierTests
         };
 
         public GameStore Store { get; }
+
+        public GameStore Reopen(Dictionary<string, string?> settings)
+        {
+            settings["Game:DatabasePath"] = Path.Combine(directory, "roulette.db");
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+            var store = new GameStore(configuration, new TestEnvironment(directory), Time);
+            store.Initialize();
+            return store;
+        }
 
         public void Dispose()
         {

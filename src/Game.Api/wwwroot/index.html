@@ -16,8 +16,6 @@
         <button>Log in</button>
       </form>
     </div>
-    <span id="identity">Spectating</span>
-    <button id="topup" hidden>Top up 50</button>
     <button id="logout" hidden>Log out</button>
   </header>
   <p id="status" class="status" role="status"></p>
@@ -31,13 +29,22 @@
         <h2>Leaderboard</h2>
         <div id="leaderboard"></div>
       </section>
+      <section class="player" id="player" hidden>
+        <h2 class="player-title"><svg class="person" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg><span id="player-name"></span></h2>
+        <p id="player-points"></p>
+        <button id="topup" type="button">Top up 50</button>
+        <h3>Open bets</h3>
+        <table class="log-table">
+          <thead><tr><th class="bet">Bet</th><th class="num">Stake</th></tr></thead>
+          <tbody id="open-bets"><tr><td class="placeholder" colspan="2"> - </td></tr></tbody>
+        </table>
+      </section>
     </aside>
     <section class="table-pane" aria-label="Table">
       <p id="table-prompt">Pick a table.</p>
       <div id="table-view" class="is-placeholder" inert>
         <div class="row">
           <h2 id="table-name"></h2>
-          <strong id="balance"></strong>
         </div>
         <div class="phase-line">
           <p id="round-status"></p>
@@ -67,8 +74,6 @@
       <section class="log">
         <h2>Log</h2>
         <p id="notice"></p>
-        <h3>Open bets</h3>
-        <ul id="open-bets"><li>None</li></ul>
         <h3>Last result</h3>
         <div id="last-result">No completed round yet.</div>
         <div id="history-section" hidden>

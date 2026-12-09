@@ -13,9 +13,8 @@ body {
 header, .row { display: flex; align-items: center; gap: .5rem; }
 header h1, h2, h3, p { margin: 0; }
 header h1 { font-size: 1.15rem; }
-#login { margin-left: auto; }
+#login, #logout { margin-left: auto; }
 #login-form { display: flex; gap: .35rem; }
-#login[hidden] + #identity { margin-left: auto; }
 button, input { border: 1px solid #4b8265; border-radius: .35rem; padding: .3rem .45rem; }
 button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700; }
 .status:empty { height: 0; overflow: hidden; }
@@ -38,14 +37,19 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   flex-direction: column;
   gap: .4rem;
 }
-.lobby, .board, .side section, .table-pane {
+.lobby, .board, .player, .side section, .table-pane {
   background: #102c20;
   border: 1px solid #28513d;
   border-radius: .6rem;
 }
-.lobby, .board { padding: .4rem; }
-.lobby { flex: 0 0 auto; }
+.lobby, .board, .player { padding: .4rem; }
+.lobby, .player { flex: 0 0 auto; }
 .board { min-height: 0; overflow: auto; }
+.player-title { display: flex; align-items: center; gap: .35rem; }
+.player-title svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.player h3 { font-size: .85rem; margin: .55rem 0 .3rem; }
+#open-bets td.placeholder { text-align: center; }
+.player #topup { margin-top: .35rem; }
 .rail h2, .side h2 { font-size: .95rem; margin-bottom: .3rem; }
 .cards { display: flex; flex-direction: column; gap: .3rem; }
 .card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; }

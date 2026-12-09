@@ -286,6 +286,7 @@ $("logout").addEventListener("click", async () => {
 $("topup").addEventListener("click", async () => {
   try {
     await json("/api/wallet/topup", { method: "POST" });
+    await refreshMe();
     await loadTable();
     showNotice("Topped up 50 points.");
   } catch (error) {
@@ -338,32 +339,50 @@ $("bet-form").addEventListener("submit", async event => {
   }
 });
 
+const emptyOpenBets = `<tr><td class="placeholder" colspan="2"> - </td></tr>`;
+
+function renderOpenBets(bets) {
+  $("open-bets").innerHTML = bets.length
+    ? bets.map(bet => `<tr>${betCell(bet.bet)}<td class="num">${esc(bet.stake)}</td></tr>`).join("")
+    : emptyOpenBets;
+}
+
+function showPlayer(name, balance) {
+  $("player").hidden = false;
+  $("player-name").textContent = name;
+  $("player-points").textContent = `${balance} points`;
+  if (!$("open-bets").children.length) {
+    renderOpenBets([]);
+  }
+  $("logout").hidden = false;
+  $("login").hidden = true;
+  $("history-section").hidden = false;
+}
+
+function hidePlayer() {
+  $("player").hidden = true;
+  $("player-name").textContent = "";
+  $("player-points").textContent = "";
+  $("open-bets").innerHTML = "";
+  $("logout").hidden = true;
+  $("login").hidden = false;
+  $("history-section").hidden = true;
+}
+
 async function refreshMe() {
   if (!token) {
-    $("identity").textContent = "Spectating";
-    $("logout").hidden = true;
-    $("topup").hidden = true;
-    $("login").hidden = false;
-    $("history-section").hidden = true;
+    hidePlayer();
     return;
   }
 
   try {
     const me = await json("/api/me");
-    $("identity").textContent = `${me.playerName} · ${me.balance} points`;
-    $("logout").hidden = false;
-    $("topup").hidden = false;
-    $("login").hidden = true;
-    $("history-section").hidden = false;
+    showPlayer(me.playerName, me.balance);
     await loadHistory();
   } catch (error) {
     token = null;
     localStorage.removeItem("roulette-token");
-    $("identity").textContent = "Spectating";
-    $("logout").hidden = true;
-    $("topup").hidden = true;
-    $("login").hidden = false;
-    $("history-section").hidden = true;
+    hidePlayer();
     showStatus(
       `Session dropped: ${error.message}. Is Wallet.Api running on port 5104?`,
       true
@@ -410,12 +429,12 @@ async function loadTable() {
       : null;
     revealedNumber = state.phase === "result" ? state.currentRound.winningNumber : null;
     $("table-name").textContent = state.table.name;
-    $("balance").textContent = state.balance == null ? "Spectator" : `Balance: ${state.balance}`;
     $("bet-form").hidden = state.balance == null;
+    if (state.balance != null) {
+      $("player-points").textContent = `${state.balance} points`;
+    }
     renderPhase();
-    $("open-bets").innerHTML = state.ownOpenBets.map(bet =>
-      `<li>${bet.bet} · ${bet.stake}</li>`
-    ).join("") || "<li>None</li>";
+    renderOpenBets(state.ownOpenBets || []);
     const last = state.phase === "result" && state.currentRound.winningNumber != null
       ? state.currentRound
       : state.lastRound;
