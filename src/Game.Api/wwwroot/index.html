@@ -34,18 +34,22 @@
           <p id="round-status"></p>
           <strong id="balance"></strong>
         </div>
-        <div id="number-grid" class="number-grid"></div>
-        <div class="outside">
-          <label><input type="radio" name="bet" form="bet-form" value="even" checked>Even</label>
-          <label><input type="radio" name="bet" form="bet-form" value="odd">Odd</label>
-          <label class="red"><input type="radio" name="bet" form="bet-form" value="red">Red</label>
-          <label class="black"><input type="radio" name="bet" form="bet-form" value="black">Black</label>
+        <div class="felt-row">
+          <div id="number-grid" class="number-grid"></div>
+          <div class="bet-column">
+            <div class="outside">
+              <label><input type="radio" name="bet" form="bet-form" value="even" checked>Even</label>
+              <label><input type="radio" name="bet" form="bet-form" value="odd">Odd</label>
+              <label class="red"><input type="radio" name="bet" form="bet-form" value="red">Red</label>
+              <label class="black"><input type="radio" name="bet" form="bet-form" value="black">Black</label>
+            </div>
+            <form id="bet-form" class="actions">
+              <label>Stake <input id="stake" type="number" min="1" max="10" value="1"></label>
+              <button>Place bet</button>
+            </form>
+            <button id="close-round" type="button">Close and draw</button>
+          </div>
         </div>
-        <form id="bet-form" class="actions">
-          <label>Stake <input id="stake" type="number" min="1" max="10" value="1"></label>
-          <button>Place bet</button>
-        </form>
-        <button id="close-round" type="button">Close and draw</button>
       </div>
     </section>
     <aside class="side">
