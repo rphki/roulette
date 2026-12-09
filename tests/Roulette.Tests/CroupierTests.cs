@@ -74,12 +74,20 @@ public sealed class CroupierTests
     }
 
     [Fact]
-    public void Spinning_KeepsTheDrawnNumber_AndHidesItFromClients()
+    public void Spinning_KeepsTheDrawnNumber_AndShowsItToTheWheel()
     {
         using var fixture = new StoreFixture(Defaults());
         var source = new CountingSource(11);
-        fixture.Time.Now = fixture.Time.Now.AddSeconds(28);
+        fixture.Time.Now = fixture.Time.Now.AddSeconds(26);
 
+        fixture.Store.AdvanceDue(source);
+        var closed = fixture.Store.GetTable("classic")!.Value.Current;
+
+        Assert.Equal("rien-ne-va-plus", closed.Status);
+        Assert.Null(closed.WinningNumber);
+        Assert.Null(closed.WithoutHiddenNumber().WinningNumber);
+
+        fixture.Time.Now = fixture.Time.Now.AddSeconds(2);
         fixture.Store.AdvanceDue(source);
         var spinning = fixture.Store.GetTable("classic")!.Value.Current;
         var draws = source.Calls;
@@ -87,7 +95,7 @@ public sealed class CroupierTests
 
         Assert.Equal("spinning", spinning.Status);
         Assert.Equal(11, spinning.WinningNumber);
-        Assert.Null(spinning.WithoutHiddenNumber().WinningNumber);
+        Assert.Equal(11, spinning.WithoutHiddenNumber().WinningNumber);
         Assert.Equal(11, fixture.Store.GetRound(spinning.RoundId)!.WinningNumber);
         Assert.Equal(2, draws);
         Assert.Equal(draws, source.Calls);
@@ -101,7 +109,7 @@ public sealed class CroupierTests
             ["Croupier:PlaceBetsSeconds"] = "10",
             ["Croupier:LastBetsSeconds"] = "4",
             ["Croupier:RienNeVaPlusSeconds"] = "2",
-            ["Croupier:SpinningSeconds"] = "8",
+            ["Croupier:SpinningSeconds"] = "6",
             ["Croupier:ResultSeconds"] = "5"
         });
         var opened = fixture.Store.GetTable("classic")!.Value.Current;
@@ -113,6 +121,7 @@ public sealed class CroupierTests
 
         Assert.Equal("last-bets", lastBets.Status);
         Assert.Equal(fixture.Time.Now.AddSeconds(4), lastBets.PhaseEndsAt);
+        Assert.Equal(6, fixture.Store.SpinningSeconds);
     }
 
     private static Dictionary<string, string?> Defaults() => new()

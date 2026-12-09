@@ -46,7 +46,9 @@ public sealed record RoundView(
     DateTimeOffset? PhaseEndsAt)
 {
     public RoundView WithoutHiddenNumber() =>
-        Status is "result" or "settled" ? this : this with { WinningNumber = null };
+        Status is "spinning" or "result" or "settled"
+            ? this
+            : this with { WinningNumber = null };
 }
 public sealed record TableSummary(
     string TableId,
@@ -64,7 +66,8 @@ public sealed record TableState(
     DateTimeOffset ServerNow,
     string Phase,
     DateTimeOffset? PhaseEndsAt,
-    bool BettingOpen);
+    bool BettingOpen,
+    int SpinningSeconds);
 public sealed record BetDecision(
     string RequestId,
     string? RoundId,

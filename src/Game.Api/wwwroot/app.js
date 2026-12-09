@@ -7,6 +7,8 @@ let phaseEndsAtMs = null;
 let bettingOpen = false;
 let clockOffset = 0;
 let revealedNumber = null;
+let spinningSeconds = 8;
+let wheelNumber = null;
 const phaseLabel = status => ({
   "place-bets": "Place your bets",
   "last-bets": "Last bets",
@@ -37,6 +39,170 @@ const numberTone = number => betTone(String(number));
 const resultCell = number =>
   `<td class="result"><span class="pill pill-num ${numberTone(number)}"><span>${esc(number)}</span></span></td>`;
 const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
+const wheelOrder = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const pocketSpan = 360 / wheelOrder.length;
+const rotorTurns = 3;
+const ballTurns = 5;
+const svgNs = "http://www.w3.org/2000/svg";
+const wheelRoot = $("wheel");
+const wheelRotor = document.createElementNS(svgNs, "g");
+const wheelBall = document.createElementNS(svgNs, "g");
+
+function polar(cx, cy, radius, deg) {
+  const rad = (deg - 90) * Math.PI / 180;
+  return [cx + radius * Math.cos(rad), cy + radius * Math.sin(rad)];
+}
+
+function wedgePath(cx, cy, radius, start, end) {
+  const [x0, y0] = polar(cx, cy, radius, start);
+  const [x1, y1] = polar(cx, cy, radius, end);
+  return `M ${cx} ${cy} L ${x0} ${y0} A ${radius} ${radius} 0 0 1 ${x1} ${y1} Z`;
+}
+
+function buildWheel() {
+  const svg = document.createElementNS(svgNs, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  const rim = document.createElementNS(svgNs, "circle");
+  rim.setAttribute("cx", "50");
+  rim.setAttribute("cy", "50");
+  rim.setAttribute("r", "49");
+  rim.setAttribute("fill", "#8a6a32");
+  const bowl = document.createElementNS(svgNs, "circle");
+  bowl.setAttribute("cx", "50");
+  bowl.setAttribute("cy", "50");
+  bowl.setAttribute("r", "46");
+  bowl.setAttribute("fill", "#07140e");
+  svg.append(rim, bowl, wheelRotor);
+  wheelOrder.forEach((number, index) => {
+    const start = index * pocketSpan;
+    const mid = start + pocketSpan / 2;
+    const path = document.createElementNS(svgNs, "path");
+    path.setAttribute("d", wedgePath(50, 50, 36, start, start + pocketSpan));
+    path.setAttribute("fill", number === 0 ? "#1fa85a" : red.has(number) ? "#8d2929" : "#111");
+    path.setAttribute("stroke", "#24180c");
+    path.setAttribute("stroke-width", "0.35");
+    path.dataset.number = String(number);
+    const holder = document.createElementNS(svgNs, "g");
+    holder.setAttribute("transform", `rotate(${mid} 50 50)`);
+    const label = document.createElementNS(svgNs, "text");
+    label.setAttribute("x", "50");
+    label.setAttribute("y", "18.5");
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("dominant-baseline", "middle");
+    label.setAttribute("fill", "#f4f7f2");
+    label.setAttribute("font-size", "3.5");
+    label.setAttribute("font-weight", "700");
+    label.setAttribute("transform", `rotate(${-mid} 50 18.5)`);
+    label.textContent = String(number);
+    holder.append(label);
+    wheelRotor.append(path, holder);
+  });
+  const track = document.createElementNS(svgNs, "circle");
+  track.setAttribute("cx", "50");
+  track.setAttribute("cy", "50");
+  track.setAttribute("r", "41.5");
+  track.setAttribute("fill", "none");
+  track.setAttribute("stroke", "#0a0a0a");
+  track.setAttribute("stroke-width", "5");
+  const hub = document.createElementNS(svgNs, "circle");
+  hub.setAttribute("cx", "50");
+  hub.setAttribute("cy", "50");
+  hub.setAttribute("r", "7");
+  hub.setAttribute("fill", "#c6a15a");
+  const ball = document.createElementNS(svgNs, "circle");
+  ball.setAttribute("cx", "50");
+  ball.setAttribute("cy", "8.5");
+  ball.setAttribute("r", "2.15");
+  ball.setAttribute("fill", "#f7f4ee");
+  ball.dataset.ball = "true";
+  wheelBall.append(ball);
+  svg.append(track, hub, wheelBall);
+  wheelRoot.replaceChildren(svg);
+}
+
+function pocketCenter(number) {
+  const index = wheelOrder.indexOf(Number(number));
+  return (index < 0 ? 0 : index + 0.5) * pocketSpan;
+}
+
+function easeOutCubic(t) {
+  return 1 - (1 - t) ** 3;
+}
+
+function spinProgress() {
+  if (phase === "result" && wheelNumber != null) {
+    return 1;
+  }
+
+  if (phase !== "spinning" || phaseEndsAtMs == null) {
+    return null;
+  }
+
+  const duration = spinningSeconds * 1000;
+  const start = phaseEndsAtMs - duration;
+  const now = Date.now() + clockOffset;
+  return Math.min(1, Math.max(0, (now - start) / duration));
+}
+
+function wheelPose(t) {
+  const rotor = t * rotorTurns * 360;
+  if (wheelNumber == null) {
+    return { rotor, ballAngle: -ballTurns * 360 * easeOutCubic(t), radius: 41.5 };
+  }
+
+  const center = pocketCenter(wheelNumber);
+  const target = rotorTurns * 360 + center;
+  const dropStart = 0.48;
+  let radius = 41.5;
+  if (t > dropStart) {
+    const u = (t - dropStart) / (1 - dropStart);
+    const eased = u * u * (3 - 2 * u);
+    radius = 41.5 + (27 - 41.5) * eased;
+  }
+
+  return {
+    rotor,
+    ballAngle: target + ballTurns * 360 * (1 - easeOutCubic(t)),
+    radius
+  };
+}
+
+function renderWheel() {
+  const t = spinProgress();
+  const ball = wheelBall.querySelector("[data-ball]");
+  if (t == null) {
+    wheelRotor.setAttribute("transform", "rotate(0 50 50)");
+    wheelBall.setAttribute("transform", "rotate(180 50 50)");
+    ball.setAttribute("cy", "8.5");
+    wheelRotor.querySelectorAll("path").forEach(path => path.classList.remove("landed"));
+    return;
+  }
+
+  const pose = wheelPose(t);
+  wheelRotor.setAttribute("transform", `rotate(${pose.rotor} 50 50)`);
+  wheelBall.setAttribute("transform", `rotate(${pose.ballAngle} 50 50)`);
+  ball.setAttribute("cy", String(50 - pose.radius));
+  wheelRotor.querySelectorAll("path").forEach(path => {
+    path.classList.toggle(
+      "landed",
+      t === 1 && wheelNumber != null && Number(path.dataset.number) === Number(wheelNumber)
+    );
+  });
+}
+
+function wheelLabel() {
+  if (wheelNumber == null || (phase !== "spinning" && phase !== "result")) {
+    return "Roulette wheel";
+  }
+
+  return phase === "result" ? `Wheel stopped on ${wheelNumber}` : "Wheel spinning";
+}
+
+buildWheel();
+requestAnimationFrame(function frame() {
+  renderWheel();
+  requestAnimationFrame(frame);
+});
 
 function showStatus(message, isError = false) {
   const status = $("status");
@@ -137,6 +303,8 @@ function renderPhase() {
   const countdown = remain == null ? "" : ` · ${remain}s`;
   const result = phase === "result" && revealedNumber != null ? ` · ${revealedNumber}` : "";
   el.textContent = `${phaseLabel(phase)}${result}${countdown}`;
+  wheelRoot.setAttribute("aria-label", wheelLabel());
+  renderWheel();
   const locked = !bettingOpen || (phase === "last-bets" && remainMs != null && remainMs <= 0);
   document.querySelectorAll("#number-grid input, .outside input, #bet-form input, #bet-form button")
     .forEach(control => {
@@ -228,6 +396,10 @@ async function loadTable() {
     phaseEndsAtMs = state.phaseEndsAt ? new Date(state.phaseEndsAt).getTime() : null;
     bettingOpen = state.bettingOpen === true;
     clockOffset = new Date(state.serverNow).getTime() - Date.now();
+    spinningSeconds = Number(state.spinningSeconds) > 0 ? Number(state.spinningSeconds) : 8;
+    wheelNumber = state.phase === "spinning" || state.phase === "result"
+      ? state.currentRound.winningNumber
+      : null;
     revealedNumber = state.phase === "result" ? state.currentRound.winningNumber : null;
     $("table-name").textContent = state.table.name;
     $("balance").textContent = state.balance == null ? "Spectator" : `Balance: ${state.balance}`;

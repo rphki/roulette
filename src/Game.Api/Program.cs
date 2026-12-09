@@ -179,7 +179,8 @@ app.MapGet("/api/tables/{tableId}", async (
         store.UtcNow,
         table.Value.Current.Status,
         table.Value.Current.PhaseEndsAt,
-        store.IsBettingOpen(table.Value.Current)));
+        store.IsBettingOpen(table.Value.Current),
+        store.SpinningSeconds));
 });
 
 app.MapPost("/api/tables/{tableId}/bets", async (

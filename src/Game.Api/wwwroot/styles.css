@@ -93,32 +93,53 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 button:disabled, input:disabled { opacity: .45; cursor: default; }
 label:has(input:disabled) { opacity: .45; cursor: default; }
 #bet-form[hidden] { display: none; }
-.felt-row {
-  width: max-content;
-  max-width: 100%;
+.stage {
   min-height: 0;
   flex: 1;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  width: max-content;
+  max-width: 100%;
+}
+.wheel {
+  width: min(14rem, 30vh);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+}
+.wheel svg { display: block; width: 100%; height: 100%; }
+.wheel path.landed { stroke: #ffe08a; stroke-width: 1.15; }
+.felt-row {
+  --felt-h: min(30rem, 58vh);
+  width: max-content;
+  max-width: 100%;
+  height: var(--felt-h);
+  min-height: 0;
+  flex: 0 0 auto;
+  display: flex;
   align-items: stretch;
-  gap: .35rem;
+  gap: .25rem;
 }
 .number-grid {
   min-width: 0;
   min-height: 0;
-  flex: 0 0 28rem;
-  width: 28rem;
-  max-width: 100%;
+  height: 100%;
+  width: calc(var(--felt-h) * .64);
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(13, minmax(0, 1fr));
-  gap: .2rem;
+  gap: .15rem;
 }
 .bet-column {
-  flex: 0 0 8.5rem;
+  flex: 0 0 calc(var(--felt-h) * .194);
+  width: calc(var(--felt-h) * .194);
   align-self: start;
   display: flex;
   flex-direction: column;
-  gap: .25rem;
+  gap: .2rem;
+  min-height: 0;
 }
 .number-grid label, .outside label {
   position: relative;
@@ -140,8 +161,8 @@ label:has(input:disabled) { opacity: .45; cursor: default; }
 }
 .number-grid label:has(input:checked),
 .outside label:has(input:checked) { outline: 2px solid #ffe08a; }
-.outside { display: flex; flex-direction: column; gap: .2rem; }
-.outside label { min-height: 2.4rem; background: #145c38; }
+.outside { display: flex; flex-direction: column; gap: .15rem; }
+.outside label { min-height: 2.1rem; background: #145c38; }
 .outside label.black { background: #111; }
 .actions { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
 .actions input { width: 100%; }

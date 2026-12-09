@@ -15,6 +15,8 @@ public sealed class GameStore(
 
     public DateTimeOffset UtcNow => clock.GetUtcNow();
 
+    public int SpinningSeconds => (int)durations.Spinning.TotalSeconds;
+
     public void Initialize()
     {
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3());
