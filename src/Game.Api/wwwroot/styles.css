@@ -52,7 +52,7 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .player #topup { margin-top: .35rem; }
 .rail h2, .side h2 { font-size: .95rem; margin-bottom: .3rem; }
 .cards { display: flex; flex-direction: column; gap: .3rem; }
-.card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; }
+.card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; margin-top: 4px; }
 .card h3, .card p { margin: 0; }
 .card p { font-size: .8rem; }
 .card-phase { display: grid; white-space: nowrap; }
