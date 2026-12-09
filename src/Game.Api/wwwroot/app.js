@@ -9,9 +9,16 @@ const esc = value => String(value).replace(/[&<>"']/g, ch => ({
 }[ch]));
 const betLabel = bet => bet.startsWith("number:") ? bet.slice("number:".length) : bet;
 const scoreCell = value => `<td class="num${Number(value) < 0 ? " neg" : ""}">${esc(value)}</td>`;
+const betTone = label => {
+  if (label === "even" || label === "odd") return "plain";
+  if (label === "red" || label === "black") return label;
+  const n = Number(label);
+  if (n === 0) return "zero";
+  return red.has(n) ? "red" : "black";
+};
 const betCell = bet => {
   const label = betLabel(bet);
-  return `<td class="${/^-?\d+$/.test(label) ? "num" : ""}">${esc(label)}</td>`;
+  return `<td class="bet"><span class="pill ${betTone(label)}"><span>${esc(label)}</span></span></td>`;
 };
 const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
 
@@ -202,7 +209,7 @@ async function loadTable() {
     ).join("") || "<li>None</li>";
     const last = state.lastRound;
     $("last-result").innerHTML = last
-      ? `<div class="last-block"><div class="winning">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="num">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
+      ? `<div class="last-block"><div class="winning">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
         `<tr><td>${esc(b.playerName)}</td>${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
       ).join("")}</tbody></table></div>`
       : "No completed round yet.";
@@ -228,7 +235,7 @@ async function loadHistory() {
   try {
     const rows = await json("/api/history");
     $("history").innerHTML = rows.length
-      ? `<table class="log-table"><thead><tr><th>Table</th><th class="num">Bet</th><th class="num">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${rows.map(row =>
+      ? `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="num">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${rows.map(row =>
         `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}<td class="num">${esc(row.winningNumber)}</td>${scoreCell(row.scoreDelta)}<td><a class="receipt" href="/api/rounds/${esc(row.roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td></tr>`
       ).join("")}</tbody></table>`
       : "No games yet.";

@@ -137,6 +137,33 @@ a { color: #ffd86a; }
 .log-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .log-table th, .log-table td { text-align: left; padding: .15rem .35rem; border-bottom: 1px solid #28513d; }
 .log-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.log-table .bet { text-align: center; }
+.pill {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pill::before {
+  content: "even";
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+.pill > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pill.red { background: #8d2929; }
+.pill.black { background: #111; border-color: rgba(255, 255, 255, .28); }
+.pill.zero { background: #1fa85a; }
+.pill.plain { background: transparent; border-color: rgba(255, 255, 255, .55); }
 .log-table td:has(.receipt) { text-align: center; }
 .log-table td.neg { color: #ff8d8d; }
 .last-block { width: max-content; max-width: 100%; }
