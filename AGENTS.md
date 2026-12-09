@@ -30,6 +30,11 @@ dotnet run --project src/Leaderboard.Api --no-launch-profile -- --urls http://lo
 dotnet run --project src/Game.Api --no-launch-profile -- --urls http://localhost:5101
 ```
 
+## Change specs
+
+- New Roulette tickets are `change-specs/CS-<nn>.md` in this repo.
+- Do not put `CS-*` tickets in the Workbench repo. Its `change-specs/` folder is for `WB-*` and `FIX-*` only.
+
 ## Boundaries
 
 - `Game.Api` and `Leaderboard.Api` do not reference each other as projects.
