@@ -34,6 +34,9 @@ dotnet run --project src/Game.Api --no-launch-profile -- --urls http://localhost
 
 - New Roulette tickets are `change-specs/CS-<nn>.md` in this repo.
 - Do not put `CS-*` tickets in the Workbench repo. Its `change-specs/` folder is for `WB-*` and `FIX-*` only.
+- `change-specs/status.json` records acceptance and completion. The key is the ticket id, for example `CS-28`. `approved: true` means the spec was accepted. `done: true` means the work is finished. A missing key means the ticket is still open.
+- Do not delete a finished spec. Do not mark a ticket done before its change is committed.
+- When you finish a ticket by hand, set both `approved` and `done` to true for that id and include `change-specs/status.json` in the same commit. The Workbench hides done tickets. Leaving the entry out keeps a finished ticket on the open list.
 
 ## Boundaries
 
