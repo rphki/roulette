@@ -4,6 +4,16 @@ let currentTable = null;
 let currentRound = null;
 const $ = id => document.getElementById(id);
 const auth = () => token ? { Authorization: `Bearer ${token}` } : {};
+const esc = value => String(value).replace(/[&<>"']/g, ch => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+}[ch]));
+const betLabel = bet => bet.startsWith("number:") ? bet.slice("number:".length) : bet;
+const scoreCell = value => `<td class="num${Number(value) < 0 ? " neg" : ""}">${esc(value)}</td>`;
+const betCell = bet => {
+  const label = betLabel(bet);
+  return `<td class="${/^-?\d+$/.test(label) ? "num" : ""}">${esc(label)}</td>`;
+};
+const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
 
 function showStatus(message, isError = false) {
   const status = $("status");
@@ -192,9 +202,9 @@ async function loadTable() {
     ).join("") || "<li>None</li>";
     const last = state.lastRound;
     $("last-result").innerHTML = last
-      ? `<strong>${last.winningNumber}</strong><ul>${last.bets.map(b =>
-        `<li>${b.playerName}: ${b.bet} (${b.scoreDelta >= 0 ? "+" : ""}${b.scoreDelta})</li>`
-      ).join("")}</ul>`
+      ? `<div class="last-block"><div class="winning">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="num">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
+        `<tr><td>${esc(b.playerName)}</td>${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
+      ).join("")}</tbody></table></div>`
       : "No completed round yet.";
     await loadLobby();
     await loadLeaderboard();
@@ -217,9 +227,11 @@ async function loadLeaderboard() {
 async function loadHistory() {
   try {
     const rows = await json("/api/history");
-    $("history").innerHTML = rows.map(row =>
-      `<p>${row.tableId} · ${row.bet} ${row.stake} · result ${row.winningNumber} · score ${row.scoreDelta} · <a href="/api/rounds/${row.roundId}/receipt" target="_blank">receipt</a></p>`
-    ).join("") || "No games yet.";
+    $("history").innerHTML = rows.length
+      ? `<table class="log-table"><thead><tr><th>Table</th><th class="num">Bet</th><th class="num">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${rows.map(row =>
+        `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}<td class="num">${esc(row.winningNumber)}</td>${scoreCell(row.scoreDelta)}<td><a class="receipt" href="/api/rounds/${esc(row.roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td></tr>`
+      ).join("")}</tbody></table>`
+      : "No games yet.";
   } catch {
     $("history").textContent = "History unavailable.";
   }

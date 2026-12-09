@@ -22,9 +22,15 @@
   </header>
   <p id="status" class="status" role="status"></p>
   <div class="layout">
-    <aside class="lobby">
-      <h2>Lobby</h2>
-      <div id="tables" class="cards"></div>
+    <aside class="rail">
+      <section class="lobby">
+        <h2>Lobby</h2>
+        <div id="tables" class="cards"></div>
+      </section>
+      <section class="board">
+        <h2>Leaderboard</h2>
+        <ol id="leaderboard"></ol>
+      </section>
     </aside>
     <section class="table-pane" aria-label="Table">
       <p id="table-prompt">Pick a table.</p>
@@ -53,10 +59,6 @@
       </div>
     </section>
     <aside class="side">
-      <section>
-        <h2>Leaderboard</h2>
-        <ol id="leaderboard"></ol>
-      </section>
       <section class="log">
         <h2>Log</h2>
         <p id="notice"></p>

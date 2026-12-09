@@ -24,16 +24,27 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .layout {
   min-height: 0;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) minmax(16rem, 22rem);
+  grid-template-columns: max-content minmax(0, 1fr) minmax(24rem, 33rem);
   gap: .4rem;
 }
-.lobby, .side section, .table-pane {
+.rail {
+  min-height: 0;
+  max-height: 100%;
+  align-self: start;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+.lobby, .board, .side section, .table-pane {
   background: #102c20;
   border: 1px solid #28513d;
   border-radius: .6rem;
 }
-.lobby { padding: .4rem; align-self: start; }
-.lobby h2, .side h2 { font-size: .95rem; margin-bottom: .3rem; }
+.lobby, .board { padding: .4rem; }
+.lobby { flex: 0 0 auto; }
+.board { min-height: 0; overflow: auto; }
+.rail h2, .side h2 { font-size: .95rem; margin-bottom: .3rem; }
 .cards { display: flex; flex-direction: column; gap: .3rem; }
 .card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; }
 .card h3, .card p { margin: 0; }
@@ -116,7 +127,6 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: .4rem;
 }
 .side section { padding: .4rem .5rem; }
 .side h3 { font-size: .85rem; margin: .45rem 0 .15rem; }
@@ -124,3 +134,22 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 #notice:empty { display: none; }
 #notice { color: #ffd86a; }
 a { color: #ffd86a; }
+.log-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.log-table th, .log-table td { text-align: left; padding: .15rem .35rem; border-bottom: 1px solid #28513d; }
+.log-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.log-table td:has(.receipt) { text-align: center; }
+.log-table td.neg { color: #ff8d8d; }
+.last-block { width: max-content; max-width: 100%; }
+.last-block .log-table, .winning { width: 100%; }
+.winning {
+  box-sizing: border-box;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.35rem;
+  border: 1px solid #e6b94a;
+  border-radius: .35rem;
+  padding: .15rem .4rem;
+  margin-bottom: .3rem;
+}
+.receipt { display: inline-flex; color: #ffd86a; }
+.receipt svg { width: 1.15rem; height: 1.15rem; }
