@@ -1,0 +1,4 @@
+#!/bin/sh
+# .githooks/pre-commit · Fast checks before each commit.
+# Turn on once per clone: git config core.hooksPath .githooks
+exec ci/check.sh fast

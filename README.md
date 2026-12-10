@@ -17,6 +17,16 @@ dotnet restore
 dotnet test
 ```
 
+Checks for every change (`ci/check.sh`, needs `jq` and `semgrep` for the full run):
+
+```text
+ci/check.sh fast
+ci/check.sh
+git config core.hooksPath .githooks
+```
+
+The last line turns on the pre-commit hook once per clone.
+
 Start all four APIs (four terminals or Workbench “Start all”):
 
 ```text

@@ -15,7 +15,10 @@ dotnet --version
 dotnet restore
 dotnet test
 dotnet format --verify-no-changes
+ci/check.sh fast
 ```
+
+`ci/check.sh` holds the checks for every change: build, test, Semgrep and a Claude review. `ci/check.sh fast` runs build and test. Run it before you finish. The Git pre-commit hook and the Claude Stop hook run it too.
 
 Run one test filter when that is enough:
 
