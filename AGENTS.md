@@ -20,6 +20,8 @@ ci/check.sh fast
 
 `ci/check.sh` holds the checks for every change: build, test, Semgrep and a Claude review. `ci/check.sh fast` runs build and test. Run it before you finish. The Git pre-commit hook and the Claude Stop hook run it too.
 
+`ci/mr.sh` runs a merge request from the terminal: `implement`, `diff`, `approve` and `reject`. The Workbench does not call it. The Workbench runs merge requests with its own code and uses only `ci/check.sh` from this repo.
+
 Run one test filter when that is enough:
 
 ```text
