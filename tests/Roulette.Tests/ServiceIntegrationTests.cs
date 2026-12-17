@@ -64,6 +64,42 @@ public sealed class ServiceIntegrationTests
         File.Delete(path);
     }
 
+    [Fact]
+    public async Task GameApi_Responses_SendContentSecurityPolicy()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"roulette-csp-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            await using (var application = new WebApplicationFactory<Game.Api.GameApiMarker>()
+                .WithWebHostBuilder(builder => builder.UseSetting(
+                    "Game:DatabasePath",
+                    Path.Combine(directory, "roulette.db"))))
+            {
+                var client = application.CreateClient();
+
+                foreach (var path in new[] { "/", "/app.js" })
+                {
+                    using var response = await client.GetAsync(path);
+                    response.EnsureSuccessStatusCode();
+                    Assert.True(
+                        response.Headers.TryGetValues("Content-Security-Policy", out var values),
+                        $"{path} has no Content-Security-Policy header.");
+                    var policy = string.Join(", ", values!);
+                    Assert.Contains("default-src 'self'", policy);
+                    Assert.Contains("script-src 'self'", policy);
+                    Assert.Contains("frame-ancestors 'none'", policy);
+                    Assert.DoesNotContain("'unsafe-inline'", policy);
+                }
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static async Task Post(HttpClient client, string path, object body)
     {
         using var response = await client.PostAsJsonAsync(path, body);
