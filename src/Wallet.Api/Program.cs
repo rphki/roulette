@@ -89,7 +89,6 @@ public sealed class WalletStore(IConfiguration configuration, IWebHostEnvironmen
 
     public void Initialize()
     {
-        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3());
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText =

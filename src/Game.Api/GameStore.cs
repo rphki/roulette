@@ -24,7 +24,6 @@ public sealed class GameStore(
 
     public void Initialize()
     {
-        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3());
         lock (gate)
         {
             using var connection = Open();
