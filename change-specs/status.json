@@ -126,5 +126,9 @@
   "FIX-04": {
     "approved": true,
     "done": false
+  },
+  "FIX-05": {
+    "approved": true,
+    "done": false
   }
 }
