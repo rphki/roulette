@@ -62,6 +62,8 @@ public sealed class ServiceIntegrationTests
         Assert.Equal(balance.Balance, entries.Sum(entry => entry.Amount));
         Assert.Single(entries, entry => entry.EntryId == "payout:b1");
 
+        // Windows cannot delete a database file while a pooled connection holds it open.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         File.Delete(path);
     }
 

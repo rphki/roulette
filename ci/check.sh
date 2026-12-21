@@ -15,7 +15,7 @@ step_build() {
 }
 
 step_test() {
-  dotnet test --nologo -v quiet
+  dotnet test --nologo -v quiet --logger "console;verbosity=minimal"
 }
 
 step_semgrep() {

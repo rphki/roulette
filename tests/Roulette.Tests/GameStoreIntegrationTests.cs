@@ -105,6 +105,8 @@ public sealed class GameStoreIntegrationTests : IDisposable
     {
         if (Directory.Exists(directory))
         {
+            // Windows cannot delete a database file while a pooled connection holds it open.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(directory, recursive: true);
         }
     }
