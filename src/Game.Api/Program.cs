@@ -35,7 +35,7 @@ builder.Services.AddHttpClient("leaderboard", (services, client) =>
 var app = builder.Build();
 app.Services.GetRequiredService<GameStore>().Initialize();
 
-// Strict same-origin CSP on every response: static files, API results and errors.
+// Security headers on every response: static files, API results and errors.
 // Set in OnStarting so it survives handlers that clear headers before writing an error.
 const string ContentSecurityPolicy =
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -46,6 +46,7 @@ app.Use(async (context, next) =>
     context.Response.OnStarting(() =>
     {
         context.Response.Headers.ContentSecurityPolicy = ContentSecurityPolicy;
+        context.Response.Headers.XFrameOptions = "DENY";
         return Task.CompletedTask;
     });
     await next(context);
