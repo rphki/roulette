@@ -47,6 +47,7 @@ app.Use(async (context, next) =>
     {
         context.Response.Headers.ContentSecurityPolicy = ContentSecurityPolicy;
         context.Response.Headers.XFrameOptions = "DENY";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
         return Task.CompletedTask;
     });
     await next(context);

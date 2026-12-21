@@ -90,6 +90,21 @@ public sealed class ServiceIntegrationTests
         }
     });
 
+    [Fact]
+    public Task GameApi_Responses_SendNoSniff() => WithGameApi(async client =>
+    {
+        foreach (var path in new[] { "/app.js", "/styles.css" })
+        {
+            using var response = await client.GetAsync(path);
+            response.EnsureSuccessStatusCode();
+            Assert.Equal("nosniff", HeaderValue(response, "X-Content-Type-Options"));
+        }
+
+        using var unauthorized = await client.GetAsync("/api/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        Assert.Equal("nosniff", HeaderValue(unauthorized, "X-Content-Type-Options"));
+    });
+
     private static async Task WithGameApi(Func<HttpClient, Task> test)
     {
         var directory = Path.Combine(Path.GetTempPath(), $"roulette-headers-{Guid.NewGuid():N}");
