@@ -45,3 +45,9 @@ dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc
 ```
 
 Stop each process with `Ctrl+C`.
+
+## Checks on GitHub
+
+The `checks` workflow builds and checks the repo on Linux and Windows. It never
+runs on a push. Start it in the Actions tab with "Run workflow" or with
+`gh workflow run checks.yml`. It also runs when a release is published.
