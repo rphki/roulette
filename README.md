@@ -1,33 +1,39 @@
 # Roulette
 
-A small roulette game with play money. Separate local ASP.NET Core processes for game, leaderboard, identity and wallet.
+A roulette game with play money, built as a set of small .NET 10 services. It is a practice project for C# and for working with [Claude Code](https://code.claude.com/docs) in a controlled way: every change starts as a written spec, runs through automatic checks, and is merged by a person.
 
-Behavior and acceptance are in `SPEC.md`. Project layout is in `ARCHITECTURE.md`.
+The companion repo [roulette-workbench](https://github.com/rphki/roulette-workbench) is a local web app that drives this process and starts the services.
 
-## Prerequisites
+## What it shows
 
-.NET 10 SDK. In this folder, `dotnet --version` must print a 10.0 version.
-
-## Run
-
-From the solution root:
-
-```text
-dotnet restore
-dotnet test
-```
-
-Checks for every change (`ci/check.sh`, needs `jq` and `semgrep` for the full run):
+- **Services with clear boundaries.** Game, identity, wallet and leaderboard are separate ASP.NET Core processes. They talk only over HTTP and share no database.
+- **Money handled carefully.** The wallet keeps an immutable ledger. A repeated request never books twice. An outbox retries payouts until they arrive.
+- **Specs before code.** Each ticket in [`change-specs/`](change-specs/) names the change and how to accept it.
+- **AI with guardrails.** Claude Code implements a spec on its own branch. Build, tests, Semgrep and a read-only Claude review check the result.
+- **Security findings as tickets.** A ZAP scan led to `FIX-03`, `FIX-04` and `FIX-05`: three missing security headers, each fixed with a regression test.
 
 ```text
-ci/check.sh fast
-ci/check.sh
-git config core.hooksPath .githooks
+Browser ───────► Game.Api     ├─► Identity.Api      test accounts, sessions
+NPC bots ──────► (page, API)  ├─► Wallet.Api        balances, ledger
+                              └─► Leaderboard.Api   scores
 ```
 
-The last line turns on the pre-commit hook once per clone.
+More detail: [`ARCHITECTURE.md`](ARCHITECTURE.md) for the structure, [`SPEC.md`](SPEC.md) for the behavior, [`AGENTS.md`](AGENTS.md) for the rules that coding agents follow.
 
-Start all four APIs (four terminals or Workbench “Start all”):
+## How a change gets in
+
+1. Write a spec in `change-specs/`. A person approves it.
+2. Claude Code implements it on a branch `mr/<id>` in its own Git worktree.
+3. `ci/check.sh` runs build, tests, Semgrep and a Claude review.
+4. A person reads the diff and approves or rejects it. Nothing merges on its own.
+
+The Workbench runs these steps from the browser. `ci/mr.sh` does the same with fewer steps from the terminal.
+
+## Run it
+
+You need the .NET 10 SDK. In this folder, `dotnet --version` must print a 10.0 version. SQLite comes with the NuGet packages.
+
+Start the four services, each in its own terminal, or use “Start all” in the Workbench:
 
 ```text
 dotnet run --project src/Leaderboard.Api --no-launch-profile -- --urls http://localhost:5102
@@ -36,9 +42,9 @@ dotnet run --project src/Wallet.Api --no-launch-profile -- --urls http://localho
 dotnet run --project src/Game.Api --no-launch-profile -- --urls http://localhost:5101
 ```
 
-Open `http://localhost:5101`. Log in with `alice` / `password` (or `bob` / `password`).
+Open `http://localhost:5101` and log in with `alice` / `password` or `bob` / `password`. These are local test accounts. The app is made for `localhost`, not for the internet.
 
-Optional NPC workers:
+To add computer players:
 
 ```text
 dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc:Name=cautious --Npc:Count=2 --Npc:Strategy=cautious --Npc:Table=classic
@@ -46,8 +52,25 @@ dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc
 
 Stop each process with `Ctrl+C`.
 
-## Checks on GitHub
+## Checks
 
-The `checks` workflow builds and checks the repo on Linux and Windows. It never
-runs on a push. Start it in the Actions tab with "Run workflow" or with
-`gh workflow run checks.yml`. It also runs when a release is published.
+```text
+ci/check.sh fast     build and tests
+ci/check.sh          also Semgrep and the Claude review
+```
+
+The full run needs `semgrep`, `jq` and Claude Code. On Windows, run the scripts in Git Bash. To run the fast checks before every commit, turn on the hook once per clone:
+
+```text
+git config core.hooksPath .githooks
+```
+
+On GitHub, the `checks` workflow runs build, tests and formatting on Linux and Windows. It starts on demand or when a release is published, never on a push:
+
+```text
+gh workflow run checks.yml
+```
+
+## License
+
+[MIT](LICENSE)
