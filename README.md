@@ -123,6 +123,10 @@ gh workflow run checks.yml
 
 This is a playground I prepared for you to take and use. Clone or fork it and change whatever you like in your own copy. I do not take code contributions here. If you find a bug, you are welcome to open an issue.
 
+## Author
+
+Raphael Kirchner · [rphki.com](https://rphki.com)
+
 ## License
 
 [MIT](LICENSE)
