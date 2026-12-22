@@ -31,7 +31,19 @@ The Workbench runs these steps from the browser. `ci/mr.sh` does the same with f
 
 ## Run it
 
-You need the .NET 10 SDK. In this folder, `dotnet --version` must print a 10.0 version. SQLite comes with the NuGet packages.
+You need Git and the .NET 10 SDK. SQLite comes with the NuGet packages.
+
+**.NET 10, not 11.** `global.json` accepts any 10.0 SDK. A newer major version such as .NET 11 does not work, but it can be installed next to .NET 10.
+
+- **Any system:** the installer from [dotnet.microsoft.com](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- **Windows:** `winget install Microsoft.DotNet.SDK.10`
+- **macOS with Homebrew:** `brew install dotnet@10`. Plain `brew install dotnet` installs .NET 11. Homebrew does not put `dotnet@10` on the `PATH`, so add this line to `~/.zshrc`:
+
+  ```text
+  export PATH="$(brew --prefix dotnet@10)/bin:$PATH"
+  ```
+
+Check it in this folder: `dotnet --version` must print a 10.0 version.
 
 Start the four services, each in its own terminal, or use “Start all” in the Workbench:
 
