@@ -2,7 +2,7 @@
 
 ## Source
 
-ZAP baseline report: `/Users/me/workspace/workbench/runtime/scans/20261217-143528121-zap/report.json`
+ZAP baseline report: `20261217-143528121-zap`
 
 ## Finding
 
