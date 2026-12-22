@@ -1,33 +1,47 @@
 # Roulette
 
-A roulette game with play money, built as a set of small .NET 10 services. It is a practice project for C# and for working with [Claude Code](https://code.claude.com/docs) in a controlled way: every change starts as a written spec, runs through automatic checks, and is merged by a person.
+**A playground for learning C# and .NET with a small microservices app. Part 1 of 2.**
 
-The companion repo [roulette-workbench](https://github.com/rphki/roulette-workbench) is a local web app that drives this process and starts the services.
+Tutorials often stop at a single project. Real systems have several services that call each other, fail one at a time and must still get the numbers right. This repo is a sample app in between: small enough to read in an afternoon, complex enough to have real problems. You can run it, read it, break it and change it.
 
-## What it shows
+The app is a roulette game with play money. You log in, place bets at a shared table and see the wheel, your balance and a leaderboard. Computer players can join.
 
-- **Services with clear boundaries.** Game, identity, wallet and leaderboard are separate ASP.NET Core processes. They talk only over HTTP and share no database.
-- **Money handled carefully.** The wallet keeps an immutable ledger. A repeated request never books twice. An outbox retries payouts until they arrive.
-- **Specs before code.** Each ticket in [`change-specs/`](change-specs/) names the change and how to accept it.
-- **AI with guardrails.** Claude Code implements a spec on its own branch. Build, tests, Semgrep and a read-only Claude review check the result.
-- **Security findings as tickets.** A ZAP scan led to `FIX-03`, `FIX-04` and `FIX-05`: three missing security headers, each fixed with a regression test.
+It is one half of a pair:
 
-```text
-Browser ───────► Game.Api     ├─► Identity.Api      test accounts, sessions
-NPC bots ──────► (page, API)  ├─► Wallet.Api        balances, ledger
-                              └─► Leaderboard.Api   scores
+| Repo | What it is | What you can explore |
+| --- | --- | --- |
+| **roulette** (this repo) | the sample app | how a C# app with a backend and microservices is built |
+| [roulette-workbench](https://github.com/rphki/roulette-workbench) | a local web app that runs the game and changes it | operating services, and agentic CI/CD with Claude Code |
+
+This repo works on its own. The Workbench is the next step, when you want to run the services with one click or let Claude Code change the game.
+
+## How it is built
+
+```mermaid
+flowchart LR
+    browser[Browser] --> game
+    npc[Npc.Worker<br/>computer players] --> game
+    game[Game.Api<br/>page, tables, bets, rounds] -->|who is this?| identity[Identity.Api<br/>accounts, sessions]
+    game -->|reserve and book money| wallet[Wallet.Api<br/>balances, ledger]
+    game -->|report results| leaderboard[Leaderboard.Api<br/>scores]
 ```
 
-More detail: [`ARCHITECTURE.md`](ARCHITECTURE.md) for the structure, [`SPEC.md`](SPEC.md) for the behavior, [`AGENTS.md`](AGENTS.md) for the rules that coding agents follow.
+Each box except the browser is its own process. The services talk only over HTTP and share no database.
 
-## How a change gets in
+## What you can learn here
 
-1. Write a spec in `change-specs/`. A person approves it.
-2. Claude Code implements it on a branch `mr/<id>` in its own Git worktree.
-3. `ci/check.sh` runs build, tests, Semgrep and a Claude review.
-4. A person reads the diff and approves or rejects it. Nothing merges on its own.
+| Question | Where to look |
+| --- | --- |
+| How do services call each other over HTTP, and what happens on an error? | [`ServiceClients.cs`](src/Game.Api/ServiceClients.cs) |
+| How does a service run work in the background, on a clock? | [`CroupierService.cs`](src/Game.Api/CroupierService.cs) moves each table from phase to phase |
+| How do we make sure money is never booked twice? | [`Wallet.Api/Program.cs`](src/Wallet.Api/Program.cs): a ledger where every entry has a fixed ID |
+| What if another service is down when a round ends? | [`SettlementOutboxWorker.cs`](src/Game.Api/SettlementOutboxWorker.cs): an outbox tries again until it works |
+| How does a login work across services? | [`Identity.Api/Program.cs`](src/Identity.Api/Program.cs) issues a token, `Game.Api` asks whether it is valid |
+| Where do business rules live, and how do we test them? | [`BettingRules.cs`](src/Game.Api/Betting/BettingRules.cs) and its [tests](tests/Roulette.Tests/UnitTest1.cs) |
+| How do we test a whole service without starting it by hand? | [`ServiceIntegrationTests.cs`](tests/Roulette.Tests/ServiceIntegrationTests.cs) |
+| How do we write logs that a program can search? | [`GameLog.cs`](src/Game.Api/GameLog.cs) |
 
-The Workbench runs these steps from the browser. `ci/mr.sh` does the same with fewer steps from the terminal.
+[`ARCHITECTURE.md`](ARCHITECTURE.md) explains the structure in more detail.
 
 ## Run it
 
@@ -63,6 +77,28 @@ dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc
 ```
 
 Stop each process with `Ctrl+C`.
+
+## Things to try
+
+- **Follow one bet.** Start in `app.js`, go through `Game.Api` to the wallet and find the booking in the ledger. Which services does it touch?
+- **Stop a service.** Stop `Leaderboard.Api` and play on. Then try the same with `Wallet.Api`. Why does the game react differently?
+- **Break a rule.** Change the payout for a single number in `BettingRules.cs` and run `dotnet test`. Which tests notice?
+- **Add a bet.** Dozens (1 to 12, 13 to 24, 25 to 36) pay 2 to 1. Which files have to change?
+- **Add a computer player.** `Npc.Worker` knows a cautious and a bold strategy. Write a third one.
+
+You can do all of this by hand, or give the task to Claude Code and check its work.
+
+## Working with Claude Code
+
+The repo is prepared for coding agents. The files show one way to do that:
+
+- [`AGENTS.md`](AGENTS.md) holds the commands and rules for agents. `CLAUDE.md` imports it.
+- [`SPEC.md`](SPEC.md) describes what the game does.
+- [`change-specs/`](change-specs/) holds one ticket per change. They show how the game grew step by step: `CS` tickets are features, `FIX` tickets are fixes, for example for findings of a security scan.
+- [`ci/check.sh`](ci/check.sh) runs all checks. One of them is a headless Claude review, in [`ci/review.sh`](ci/review.sh).
+- [`ci/mr.sh`](ci/mr.sh) lets Claude implement a ticket on its own branch, from the terminal.
+
+The [Workbench](https://github.com/rphki/roulette-workbench) puts these pieces together: tickets, Claude Code, checks, security scans and a person who decides on the merge.
 
 ## Checks
 

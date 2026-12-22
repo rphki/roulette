@@ -1,10 +1,10 @@
-# Roulette final specification
+# Roulette · Specification
 
-This section is the implemented end-state after CS-01 through CS-17. The
-historical base requirements and change sequence remain below for traceability;
-where they differ, this end-state is authoritative.
+What the game does today. The first part describes the current system. The
+second part, “Where it started”, is the small first version that the tickets in
+`change-specs/` built on. Where the two differ, the first part is right.
 
-## Final system
+## Current system
 
 - `Game.Api` (5101) is the browser's only backend. It serves the SPA, owns
   tables, rounds and bets in `App_Data/roulette.db`, settles every bet in a
@@ -39,7 +39,7 @@ bets and ledger entries. Structured bet-decision events include request, round,
 player, decision, and ledger references. `/api/monitoring/alerts` reports
 synthetic repeated-request and repeated-rejection patterns.
 
-## Final routes
+## Routes
 
 - Game: auth proxy, `/api/me`, `/api/tables`, table state and bets, round close,
   `/api/history`, round receipts, wallet top-up, leaderboard proxy, monitoring,
@@ -49,7 +49,7 @@ synthetic repeated-request and repeated-rejection patterns.
   `/health`.
 - Leaderboard: `POST /api/results`, `GET /api/leaderboard`, and `/health`.
 
-## Run the final system
+## Run it
 
 From the solution root, start the four APIs in separate terminals:
 
@@ -72,7 +72,9 @@ Open `http://localhost:5101`. Run verification with `dotnet test` and
 
 ---
 
-# Historical base specification
+# Where it started
+
+The specification of the first version, kept to show how the game grew.
 
 ## Goal
 
