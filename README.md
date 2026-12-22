@@ -119,6 +119,10 @@ On GitHub, the `checks` workflow runs build, tests and formatting on Linux and W
 gh workflow run checks.yml
 ```
 
+## Use it as your own
+
+This is a playground I prepared for you to take and use. Clone or fork it and change whatever you like in your own copy. I do not take code contributions here. If you find a bug, you are welcome to open an issue.
+
 ## License
 
 [MIT](LICENSE)
