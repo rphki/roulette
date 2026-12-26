@@ -9,6 +9,7 @@
 <body>
   <header>
     <h1 data-text="page.heading"></h1>
+    <button type="button" class="help" data-help="page">?</button>
     <div id="login">
       <form id="login-form" data-text-title="login.hint">
         <input id="username" value="alice" data-text-label="login.username" required>
@@ -26,16 +27,16 @@
   <div class="layout">
     <aside class="rail">
       <section class="lobby">
-        <h2 data-text="lobby.title"></h2>
+        <div class="heading"><h2 data-text="lobby.title"></h2><button type="button" class="help" data-help="lobby">?</button></div>
         <div id="tables" class="cards"></div>
       </section>
       <section class="board">
-        <h2 data-text="leaderboard.title"></h2>
+        <div class="heading"><h2 data-text="leaderboard.title"></h2><button type="button" class="help" data-help="leaderboard">?</button></div>
         <div id="leaderboard"></div>
         <p id="npc-legend"></p>
       </section>
       <section class="player" id="player" hidden>
-        <h2 class="player-title"><svg class="person" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg><span id="player-name"></span></h2>
+        <div class="heading"><h2 class="player-title"><svg class="person" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg><span id="player-name"></span></h2><button type="button" class="help" data-help="account">?</button></div>
         <p id="player-points"></p>
         <button id="topup" type="button" data-text="player.topup"></button>
         <h3 data-text="player.open-bets"></h3>
@@ -50,6 +51,7 @@
       <div id="table-view" class="is-placeholder" inert>
         <div class="row">
           <h2 id="table-name"></h2>
+          <button type="button" class="help" data-help="table">?</button>
         </div>
         <div class="phase-line">
           <p id="round-status"></p>
@@ -78,7 +80,7 @@
     </section>
     <aside class="side">
       <section class="log">
-        <h2 data-text="log.title"></h2>
+        <div class="heading"><h2 data-text="log.title"></h2><button type="button" class="help" data-help="log">?</button></div>
         <p id="notice"></p>
         <h3 data-text="log.last-result"></h3>
         <div id="last-result"><span data-text="log.no-result"></span></div>

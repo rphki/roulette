@@ -55,7 +55,38 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .player h3 { font-size: .85rem; margin: .55rem 0 .3rem; }
 #open-bets td.placeholder { text-align: center; }
 .player #topup { margin-top: .35rem; }
-.rail h2, .side h2 { font-size: .95rem; margin-bottom: .3rem; }
+.rail h2, .side h2 { font-size: .95rem; }
+.heading { display: flex; align-items: center; gap: .4rem; }
+.rail h2, .side h2 { margin-bottom: 0; }
+.rail .heading, .side .heading { margin-bottom: .3rem; }
+.card .heading { margin-bottom: 0; }
+.help {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffd86a;
+  font-size: .8rem;
+  line-height: 1;
+}
+.help:hover { background: #28513d; }
+.card .help { margin-top: 0; padding: 0; }
+.help-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid #4b8265;
+  border-radius: .6rem;
+  background: #102c20;
+  color: inherit;
+  line-height: 1.5;
+}
+.help-dialog > div { display: grid; gap: .7rem; padding: 1rem 1.1rem; }
+.help-dialog h2 { font-size: 1.15rem; }
+#help-text { display: grid; gap: .6rem; }
+#help-close { justify-self: end; }
+.help-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .cards { display: flex; flex-direction: column; gap: .3rem; }
 .card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; margin-top: 4px; }
 .card h3, .card p { margin: 0; }
@@ -100,7 +131,6 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   width: 0;
   min-width: 100%;
 }
-#table-view .row { justify-content: space-between; }
 .phase-line {
   display: flex;
   align-items: center;

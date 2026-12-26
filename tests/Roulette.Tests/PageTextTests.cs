@@ -62,6 +62,24 @@ public sealed partial class PageTextTests
     }
 
     [Fact]
+    public void HelpButtons_HaveATitleAndAText()
+    {
+        var keys = Languages().English.Keys;
+        foreach (var file in new[] { "Game.Api/wwwroot/index.html", "Roulette.Web/wwwroot/index.html" })
+        {
+            var areas = HelpArea().Matches(File.ReadAllText(Path.Combine(Source, file)))
+                .Select(match => match.Groups["area"].Value)
+                .ToArray();
+            Assert.Equal(["page", "lobby", "leaderboard", "account", "table", "log"], areas);
+            foreach (var area in areas.Concat(["classic", "vip"]))
+            {
+                Assert.Contains($"help.title.{area}", keys);
+                Assert.Contains($"help.{area}", keys);
+            }
+        }
+    }
+
+    [Fact]
     public void PossibleWinOnThePage_MatchesTheRules()
     {
         var script = File.ReadAllText(Path.Combine(Source, "Game.Api/wwwroot/app.js"));
@@ -105,6 +123,9 @@ public sealed partial class PageTextTests
 
     [GeneratedRegex("""\b(?:t|hasText)\(`(?<start>[^`$]+)\$""")]
     private static partial Regex KeyStart();
+
+    [GeneratedRegex("data-help=\"(?<area>[^\"]+)\"")]
+    private static partial Regex HelpArea();
 
     [GeneratedRegex("""\{\w+\}""")]
     private static partial Regex Placeholder();

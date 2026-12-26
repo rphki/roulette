@@ -12,6 +12,7 @@ let clockOffset = 0;
 let revealedNumber = null;
 let spinningSeconds = 8;
 let wheelNumber = null;
+let lobbyHtml = null;
 const phases = ["place-bets", "last-bets", "rien-ne-va-plus", "spinning", "result", "settled"];
 const phaseLabel = status => phases.includes(status) ? t(`phase.${status}`) : status;
 const $ = id => document.getElementById(id);
@@ -487,9 +488,21 @@ async function loadLobby() {
   try {
     const tables = await json("/api/tables");
     const ghosts = phaseGhosts();
-    $("tables").innerHTML = tables.map(table =>
-      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${esc(tableName(table))}</h3><p class="card-phase"><span>${esc(t("lobby.phase", { phase: phaseLabel(table.status), count: table.openBetCount }))}</span>${ghosts}</p><p>${esc(t("lobby.last", { number: table.lastWinningNumber ?? "—" }))}</p><button data-table="${table.tableId}">${esc(t("lobby.join"))}</button></article>`
+    const html = tables.map(table =>
+      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><div class="heading"><h3>${esc(tableName(table))}</h3>${helpButton(table.tableId)}</div><p class="card-phase"><span>${esc(t("lobby.phase", { phase: phaseLabel(table.status), count: table.openBetCount }))}</span>${ghosts}</p><p>${esc(t("lobby.last", { number: table.lastWinningNumber ?? "—" }))}</p><button data-table="${table.tableId}">${esc(t("lobby.join"))}</button></article>`
     ).join("");
+    // Drawing an unchanged lobby again would take the focus away from its buttons.
+    if (html === lobbyHtml) {
+      return;
+    }
+
+    lobbyHtml = html;
+    const focused = $("tables").contains(document.activeElement) ? document.activeElement.dataset : null;
+    $("tables").innerHTML = html;
+    if (focused) {
+      const button = focused.help ? `[data-help="${focused.help}"]` : `[data-table="${focused.table}"]`;
+      $("tables").querySelector(button)?.focus();
+    }
     document.querySelectorAll("[data-table]").forEach(button => {
       button.onclick = () => openTable(button.dataset.table);
     });
@@ -577,6 +590,55 @@ async function loadHistory() {
   }
 }
 
+// The demo has its own text where it differs.
+const helpKey = area => demo && hasText(`help.${area}-demo`) ? `help.${area}-demo` : `help.${area}`;
+const helpLabel = area => t("help.label", { area: t(`help.title.${area}`) });
+const helpButton = area => hasText(helpKey(area))
+  ? `<button type="button" class="help" data-help="${esc(area)}" aria-label="${esc(helpLabel(area))}">?</button>`
+  : "";
+const helpDialog = document.createElement("dialog");
+helpDialog.className = "help-dialog";
+helpDialog.setAttribute("aria-labelledby", "help-title");
+helpDialog.innerHTML = `<div><h2 id="help-title"></h2><div id="help-text"></div><button type="button" id="help-close"></button></div>`;
+document.body.append(helpDialog);
+let helpArea = null;
+
+function openHelp(area) {
+  helpArea = area;
+  $("help-title").textContent = t(`help.title.${area}`);
+  $("help-text").replaceChildren(...t(helpKey(area)).split("\n").map(text => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    return paragraph;
+  }));
+  $("help-close").textContent = t("help.close");
+  helpDialog.showModal();
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-help]");
+  if (button) {
+    openHelp(button.dataset.help);
+  }
+});
+$("help-close").addEventListener("click", () => helpDialog.close());
+// The inner element covers the whole dialog, so a click on the dialog itself is outside.
+helpDialog.addEventListener("click", event => {
+  if (event.target === helpDialog) {
+    helpDialog.close();
+  }
+});
+// The lobby may have been drawn again in the meantime, so look the button up by its area.
+helpDialog.addEventListener("close", () => {
+  document.querySelector(`[data-help="${helpArea}"]`)?.focus();
+});
+
+function renderHelpLabels() {
+  document.querySelectorAll("[data-help]").forEach(button => {
+    button.setAttribute("aria-label", helpLabel(button.dataset.help));
+  });
+}
+
 function renderLegend() {
   $("npc-legend").innerHTML = npcStyles
     .map(({ symbol, text }) => `<span>${symbol} ${esc(t(text))}</span>`)
@@ -585,6 +647,7 @@ function renderLegend() {
 
 function refreshAll() {
   renderLegend();
+  renderHelpLabels();
   renderBetChoice();
   refreshMe();
   loadLobby();
