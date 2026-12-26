@@ -296,6 +296,8 @@ a { color: #ffd86a; }
 .pill.plain { background: transparent; border-color: rgba(255, 255, 255, .55); }
 .log-table td:has(.receipt) { text-align: center; }
 .log-table td.neg { color: #ff8d8d; }
+.npc { cursor: help; margin-right: .15rem; }
+#npc-legend { display: grid; gap: .1rem; margin-top: .4rem; font-size: .75rem; opacity: .85; }
 .last-block { width: max-content; max-width: 100%; }
 .last-block .log-table, .winning { width: 100%; }
 .winning {

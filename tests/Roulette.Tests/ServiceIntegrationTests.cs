@@ -17,15 +17,37 @@ public sealed class ServiceIntegrationTests
         var duplicate = await client.PostAsJsonAsync("/api/results", report);
         var bob = await client.PostAsJsonAsync(
             "/api/results",
-            new { roundId = "round-2", playerName = "bob", scoreDelta = 5 });
+            new
+            {
+                roundId = "round-2",
+                results = new[] { new { playerId = "player-bob", playerName = "bob", scoreDelta = 5 } }
+            });
 
         first.EnsureSuccessStatusCode();
         duplicate.EnsureSuccessStatusCode();
         bob.EnsureSuccessStatusCode();
         var rows = await client.GetFromJsonAsync<LeaderboardRow[]>("/api/leaderboard");
         Assert.Equal(
-            [new("alice", 5), new("bob", 5)],
-            rows!.Select(row => new LeaderboardRow(row.PlayerName, row.Score)).ToArray());
+            [new(null, "alice", 5), new("player-bob", "bob", 5)],
+            rows!);
+    }
+
+    [Theory]
+    [InlineData("cautious-1", "Clara")]
+    [InlineData("cautious-2", "Carl")]
+    [InlineData("cautious-3", "Cora")]
+    [InlineData("bold-1", "Bruno")]
+    [InlineData("bold-2", "Bella")]
+    [InlineData("bold-3", "Boris")]
+    public async Task Identity_ComputerPlayers_KeepLoginAndId_AndHaveAName(string login, string name)
+    {
+        await using var application = new WebApplicationFactory<IdentityApiMarker>();
+        using var response = await application.CreateClient().PostAsJsonAsync(
+            "/api/login",
+            new { username = login, password = "password" });
+
+        var session = await response.Content.ReadFromJsonAsync<IdentityRow>();
+        Assert.Equal(new($"npc-{login}", name), session);
     }
 
     [Fact]
@@ -141,7 +163,8 @@ public sealed class ServiceIntegrationTests
         Assert.True(response.IsSuccessStatusCode, text);
     }
 
-    private sealed record LeaderboardRow(string PlayerName, int Score);
+    private sealed record LeaderboardRow(string? PlayerId, string PlayerName, int Score);
+    private sealed record IdentityRow(string PlayerId, string PlayerName);
     private sealed record WalletBalance(int Balance);
     private sealed record WalletEntry(string EntryId, int Amount);
 }

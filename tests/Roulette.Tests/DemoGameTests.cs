@@ -68,7 +68,7 @@ public sealed class DemoGameTests
         var item = Assert.Single(game.History());
         Assert.Equal(score, item.ScoreDelta);
         Assert.Equal(7, item.WinningNumber);
-        Assert.Contains(new DemoScore("Raphael", score), game.Leaderboard());
+        Assert.Contains(new DemoScore(DemoGame.PlayerId, "Raphael", score), game.Leaderboard());
     }
 
     [Fact]
@@ -109,11 +109,16 @@ public sealed class DemoGameTests
         Bet("request-1", "red", 5);
         Pass(19);
 
-        Assert.True(game.TryRename(" bold-1 "));
+        Assert.True(game.TryRename(" Clara "));
 
-        Assert.Equal(new DemoPlayer(DemoGame.PlayerId, "bold-1", 105), game.Player);
+        Assert.Equal(new DemoPlayer(DemoGame.PlayerId, "Clara", 105), game.Player);
         Assert.Single(game.History());
-        Assert.Equal(2, game.Leaderboard().Count(row => row.PlayerName == "bold-1"));
+        Assert.Equal(
+            ["npc-cautious-1", DemoGame.PlayerId],
+            game.Leaderboard()
+                .Where(row => row.PlayerName == "Clara")
+                .Select(row => row.PlayerId)
+                .Order());
         Assert.DoesNotContain(game.Leaderboard(), row => row.PlayerName == "Raphael");
     }
 
@@ -139,7 +144,20 @@ public sealed class DemoGameTests
             Assert.Equal(4, Classic().LastRound!.Bets.Count);
         }
 
-        Assert.Contains(new DemoScore("cautious-1", -300), game.Leaderboard());
+        Assert.Contains(new DemoScore("npc-cautious-1", "Clara", -300), game.Leaderboard());
+    }
+
+    [Fact]
+    public void ComputerPlayers_HaveNames_AndKeepTheirIds()
+    {
+        Pass(24);
+
+        Assert.Equal(
+            [("npc-cautious-1", "Clara"), ("npc-bold-1", "Bruno"), ("npc-cautious-2", "Carl"), ("npc-bold-2", "Bella")],
+            Classic().LastRound!.Bets.Select(bet => (bet.PlayerId, bet.PlayerName)));
+        Assert.Equal(
+            [("npc-cautious-3", "Cora"), ("npc-bold-3", "Boris")],
+            game.GetTable("vip", signedIn: false)!.CurrentRound.Bets.Select(bet => (bet.PlayerId, bet.PlayerName)));
     }
 
     [Fact]

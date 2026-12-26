@@ -66,7 +66,7 @@ public sealed record DemoTableState(
     DateTimeOffset PhaseEndsAt,
     bool BettingOpen,
     int SpinningSeconds);
-public sealed record DemoScore(string PlayerName, int Score);
+public sealed record DemoScore(string PlayerId, string PlayerName, int Score);
 public sealed record DemoHistoryItem(
     string RoundId,
     string TableId,

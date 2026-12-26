@@ -30,6 +30,18 @@ const phaseGhosts = Object.values(phaseNames)
   .map(label => `<span>${esc(label)} · 00 bets</span>`)
   .join("");
 const betLabel = bet => bet.startsWith("number:") ? bet.slice("number:".length) : bet;
+// The player ID tells who is a computer player. The name does not: a visitor may use any name.
+const npcStyles = [
+  { prefix: "npc-cautious-", symbol: "🐢", text: "Cautious: 1 point on red or black" },
+  { prefix: "npc-bold-", symbol: "🔥", text: "Bold: 5 points on a single number" }
+];
+const playerCell = ({ playerId, playerName }) => {
+  const style = npcStyles.find(({ prefix }) => playerId?.startsWith(prefix));
+  const symbol = style
+    ? `<span class="npc" role="img" aria-label="${esc(style.text)}" title="${esc(style.text)}">${style.symbol}</span> `
+    : "";
+  return `<td>${symbol}${esc(playerName)}</td>`;
+};
 const scoreCell = value => `<td class="num${Number(value) < 0 ? " neg" : ""}">${esc(value)}</td>`;
 const betTone = label => {
   if (label === "even" || label === "odd") return "plain";
@@ -365,7 +377,7 @@ function renderTableBets(bets) {
 
   section.innerHTML = bets.length
     ? `<table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Stake</th></tr></thead><tbody>${bets.map(bet =>
-      `<tr><td>${esc(bet.playerName)}</td>${betCell(bet.bet)}<td class="num">${esc(bet.stake)}</td></tr>`
+      `<tr>${playerCell(bet)}${betCell(bet.bet)}<td class="num">${esc(bet.stake)}</td></tr>`
     ).join("")}</tbody></table>`
     : "No bets yet.";
 }
@@ -466,7 +478,7 @@ async function loadTable() {
       : state.lastRound;
     $("last-result").innerHTML = last
       ? `<div class="last-block"><div class="winning ${numberTone(last.winningNumber)}">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
-        `<tr><td>${esc(b.playerName)}</td>${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
+        `<tr>${playerCell(b)}${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
       ).join("")}</tbody></table></div>`
       : "No completed round yet.";
     await loadLobby();
@@ -484,7 +496,7 @@ async function loadLeaderboard() {
     const rows = await json("/api/leaderboard");
     $("leaderboard").innerHTML = rows.length
       ? `<table class="log-table"><tbody>${rows.map((row, index) =>
-        `<tr><td class="num">${index + 1}</td><td>${esc(row.playerName)}</td>${scoreCell(row.score)}</tr>`
+        `<tr><td class="num">${index + 1}</td>${playerCell(row)}${scoreCell(row.score)}</tr>`
       ).join("")}</tbody></table>`
       : "";
   } catch {
@@ -506,6 +518,9 @@ async function loadHistory() {
   }
 }
 
+$("npc-legend").innerHTML = npcStyles
+  .map(({ symbol, text }) => `<span>${symbol} ${esc(text)}</span>`)
+  .join("");
 refreshMe();
 loadLobby();
 loadLeaderboard();
