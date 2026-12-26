@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Game.Api\Game.Api.csproj" />
     <ProjectReference Include="..\..\src\Identity.Api\Identity.Api.csproj" />
     <ProjectReference Include="..\..\src\Leaderboard.Api\Leaderboard.Api.csproj" />
+    <ProjectReference Include="..\..\src\Roulette.Demo\Roulette.Demo.csproj" />
     <ProjectReference Include="..\..\src\Wallet.Api\Wallet.Api.csproj" />
   </ItemGroup>
 

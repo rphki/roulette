@@ -12,10 +12,14 @@ origin; every cross-service boundary is HTTP.
 | `Identity.Api` | 5103 | Test accounts and expiring bearer sessions |
 | `Wallet.Api` | 5104 | Accounts, reservations, balances and immutable ledger |
 | `Npc.Worker` | none | Stateless HTTP client that places deterministic NPC moves |
-| `Roulette.Tests` | none | Rule and service-boundary tests |
+| `Roulette.Rules` | none | Class library: payout rules and the bets of the computer players |
+| `Roulette.Demo` | none | Class library: the whole game in memory, for the browser demo |
+| `Roulette.Web` | none | Static page that runs `Roulette.Demo` as WebAssembly |
+| `Roulette.Tests` | none | Rule, demo and service-boundary tests |
 
 `Game.Api` has no project reference to another API. The APIs do not share a
-database. Tests may reference API assemblies to host them in process.
+database. `Game.Api`, `Npc.Worker` and `Roulette.Demo` reference `Roulette.Rules`,
+which has no state and no dependencies. Tests may reference API assemblies to host them in process.
 
 ## Calls and trust
 
@@ -43,6 +47,27 @@ and are not separate entries in the process table.
   `index * Croupier:TableStartDelaySeconds` (Classic is 0, VIP is 1).
 - `SettlementOutboxWorker` retries wallet bookings and leaderboard reports for
   rounds that are in `result` or `settled`.
+
+## Browser demo
+
+`Roulette.Web` is a second way to run the game, without any of the processes
+above. It is published as static files.
+
+```text
+app.js ─► demo.js ─► DemoHost.Send (WebAssembly) ─► DemoApi ─► DemoGame
+```
+
+- `DemoGame` holds tables, bets, balances, scores and computer players for one
+  visitor. Every request first brings the tables up to the current time. There is
+  no background timer. Rounds missed in a hidden tab are not replayed.
+- `DemoApi` answers the `Game.Api` routes that the page uses, with the same JSON
+  shapes. When such a route changes, change both.
+- `app.js` and `styles.css` have one source in `Game.Api/wwwroot`. The build of
+  `Roulette.Web` includes them. `demo.js` sets `window.rouletteDemo`, and `app.js`
+  then sends its requests there instead of to a server.
+- The player ID is fixed and the name is only a label. The name is kept in
+  `localStorage`. Everything else is gone after a reload.
+- Phase lengths repeat the values from `Game.Api/appsettings.json`.
 
 ## Persistence and consistency
 

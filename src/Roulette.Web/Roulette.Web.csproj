@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Required by the code that [JSExport] generates. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The page formats nothing by culture. Without the ICU data the download is smaller. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Plain web space does not pick .br or .gz files by itself. -->
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Roulette.Demo\Roulette.Demo.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The page logic and the styles have one source, shared with the microservices version. -->
+    <Content Include="..\Game.Api\wwwroot\app.js" Link="wwwroot\app.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\Game.Api\wwwroot\styles.css" Link="wwwroot\styles.css" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
