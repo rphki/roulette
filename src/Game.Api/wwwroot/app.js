@@ -266,14 +266,13 @@ for (let n = 0; n <= 36; n++) {
 // Points won per point staked, as in BettingRules.Payout.
 const numberPayout = 35;
 const outsidePayout = 1;
-// Coins per stack: left, right, front.
+// Each stack: x and y of its lowest coin, number of coins. Later stacks stand in front.
 const piles = [
-  { stake: 1, stacks: [0, 0, 1] },
-  { stake: 2, stacks: [0, 0, 2] },
-  { stake: 5, stacks: [3, 2, 0] },
-  { stake: 10, stacks: [3, 2, 5] }
+  { stake: 1, stacks: [[23, 33, 1]] },
+  { stake: 2, stacks: [[23, 33, 2]] },
+  { stake: 5, stacks: [[14, 31, 3], [32, 34, 2]] },
+  { stake: 10, stacks: [[23, 27, 5], [11, 34, 3], [35, 34, 2]] }
 ];
-const stackFeet = [[13, 34], [33, 34], [23, 36]];
 const stackShifts = [0, 1, -.8, .6, -.4];
 
 function coinDrawing(x, y) {
@@ -283,13 +282,10 @@ function coinDrawing(x, y) {
 }
 
 function pileDrawing(stacks) {
-  const coins = stacks.flatMap((count, index) => {
-    const [x, y] = stackFeet[index];
-    return stackShifts.slice(0, count).map((shift, level) => coinDrawing(x + shift, y - level * 4.6));
-  });
-  // A single stack is drawn closer.
-  const view = stacks[0] ? "0 10 46 32" : "8 20 30 21";
-  return `<svg viewBox="${view}" aria-hidden="true">${coins.join("")}</svg>`;
+  const coins = stacks.flatMap(([x, y, count]) =>
+    stackShifts.slice(0, count).map((shift, level) => coinDrawing(x + shift, y - level * 4.6)));
+  // All piles have the same scale, so a coin is the same size everywhere.
+  return `<svg viewBox="0 0 46 43" aria-hidden="true">${coins.join("")}</svg>`;
 }
 
 $("piles").innerHTML = piles.map(({ stake, stacks }, index) =>
@@ -301,18 +297,21 @@ const fieldCoin = document.createElement("span");
 fieldCoin.className = "field-coin";
 fieldCoin.setAttribute("aria-hidden", "true");
 
+const pointsLabel = count => count === 1 ? t("bet.coin") : t("bet.coins", { count });
+
 function renderBetChoice() {
   const field = document.querySelector("[name=bet]:checked");
   const stake = Number(document.querySelector("[name=stake]:checked").value);
   const value = betValue(field.value);
   const outside = hasText(`field.${value}`);
   $("place-bet").textContent = t("bet.submit", { stake, field: outside ? t(`field.${value}`) : value });
-  $("bet-win").textContent = t("bet.win", { points: stake * (outside ? outsidePayout : numberPayout) });
+  $("bet-win").textContent = t("bet.win", {
+    points: pointsLabel(stake * (outside ? outsidePayout : numberPayout))
+  });
   fieldCoin.textContent = stake;
   field.closest("label").append(fieldCoin);
   document.querySelectorAll("[name=stake]").forEach(input => {
-    const count = Number(input.value);
-    input.setAttribute("aria-label", count === 1 ? t("bet.coin") : t("bet.coins", { count }));
+    input.setAttribute("aria-label", pointsLabel(Number(input.value)));
   });
 }
 
