@@ -39,6 +39,19 @@ bets and ledger entries. Structured bet-decision events include request, round,
 player, decision, and ledger references. `/api/monitoring/alerts` reports
 synthetic repeated-request and repeated-rejection patterns.
 
+## Browser demo
+
+`Roulette.Web` runs the game in the visitor's browser tab, as static files and
+without the services above. The page opens at Classic, where `cautious-1`,
+`cautious-2`, `bold-1` and `bold-2` bet in every round. `cautious-3` and `bold-3`
+play at VIP. A computer player without enough points gets a 50-point top-up.
+
+A visitor watches, or enters a name of 1 to 20 characters and plays with 100
+points. There is no password. The browser remembers the name. `Change name` keeps
+balance, bets, score and history. A reload starts a new game. Rules, stakes,
+phases and top-ups are the same as in the current system. There are no receipts,
+ledger or monitoring.
+
 ## Routes
 
 - Game: auth proxy, `/api/me`, `/api/tables`, table state and bets, round close,

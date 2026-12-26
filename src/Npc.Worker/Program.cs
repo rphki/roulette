@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Roulette.Rules;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddHttpClient();
@@ -40,7 +41,7 @@ public sealed class NpcService(
                     {
                         await EnsureToken(client, actor, stoppingToken);
                         var requestId = $"npc:{actor.Name}:{state.CurrentRound.RoundId}";
-                        var bet = PickBet(strategy, actor.Name, state.CurrentRound.RoundId);
+                        var bet = NpcStrategy.PickBet(strategy, actor.Name, state.CurrentRound.RoundId);
                         using var request = new HttpRequestMessage(
                             HttpMethod.Post,
                             $"api/tables/{Uri.EscapeDataString(table)}/bets");
@@ -49,7 +50,7 @@ public sealed class NpcService(
                         {
                             clientRequestId = requestId,
                             bet,
-                            stake = strategy.Equals("bold", StringComparison.OrdinalIgnoreCase) ? 5 : 1
+                            stake = NpcStrategy.Stake(strategy)
                         });
                         using var response = await client.SendAsync(request, stoppingToken);
                         NpcLog.Bet(
@@ -94,17 +95,6 @@ public sealed class NpcService(
         response.EnsureSuccessStatusCode();
         actor.Token = (await response.Content.ReadFromJsonAsync<LoginResponse>(
             cancellationToken: cancellationToken))!.Token;
-    }
-
-    private static string PickBet(string strategy, string name, string roundId)
-    {
-        var hash = HashCode.Combine(name, roundId);
-        if (strategy.Equals("bold", StringComparison.OrdinalIgnoreCase))
-        {
-            return $"number:{Math.Abs(hash % 37)}";
-        }
-
-        return hash % 2 == 0 ? "red" : "black";
     }
 
     private sealed class Actor(string name)

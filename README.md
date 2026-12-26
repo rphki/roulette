@@ -6,6 +6,8 @@ Tutorials often stop at a single project. Real systems have several services tha
 
 The app is a roulette game with play money. You log in, place bets at a shared table and see the wheel, your balance and a leaderboard. Computer players can join.
 
+**[Watch or play the demo in your browser](https://rphki.github.io/roulette/)**, without installing anything. The demo shows the game, not the microservices: the same rules run as WebAssembly in one browser tab.
+
 It is one half of a pair:
 
 | Repo | What it is | What you can explore |
@@ -37,7 +39,7 @@ Each box except the browser is its own process. The services talk only over HTTP
 | How do we make sure money is never booked twice? | [`Wallet.Api/Program.cs`](src/Wallet.Api/Program.cs): a ledger where every entry has a fixed ID |
 | What if another service is down when a round ends? | [`SettlementOutboxWorker.cs`](src/Game.Api/SettlementOutboxWorker.cs): an outbox tries again until it works |
 | How does a login work across services? | [`Identity.Api/Program.cs`](src/Identity.Api/Program.cs) issues a token, `Game.Api` asks whether it is valid |
-| Where do business rules live, and how do we test them? | [`BettingRules.cs`](src/Game.Api/Betting/BettingRules.cs) and its [tests](tests/Roulette.Tests/UnitTest1.cs) |
+| Where do business rules live, and how do we test them? | [`BettingRules.cs`](src/Roulette.Rules/BettingRules.cs) and its [tests](tests/Roulette.Tests/UnitTest1.cs) |
 | How do we test a whole service without starting it by hand? | [`ServiceIntegrationTests.cs`](tests/Roulette.Tests/ServiceIntegrationTests.cs) |
 | How do we write logs that a program can search? | [`GameLog.cs`](src/Game.Api/GameLog.cs) |
 
@@ -77,6 +79,26 @@ dotnet run --project src/Npc.Worker -- --Npc:GameUrl=http://localhost:5101 --Npc
 ```
 
 Stop each process with `Ctrl+C`.
+
+## The browser demo
+
+The [demo](https://rphki.github.io/roulette/) needs no server. Every visitor has their own table with computer players, enters a name instead of a login, and starts again after a reload. [`src/Roulette.Demo`](src/Roulette.Demo) holds the game in memory, [`src/Roulette.Web`](src/Roulette.Web) brings it to the browser.
+
+Build it with the .NET 10 SDK:
+
+```text
+dotnet publish src/Roulette.Web -c Release -o publish
+```
+
+Upload the content of `publish/wwwroot` to any web space. It works in a subfolder too. To look at it locally, serve that folder with any static file server. Opening `index.html` as a file does not work.
+
+On GitHub, the `pages` workflow deploys the demo to GitHub Pages. It starts only on demand:
+
+```text
+gh workflow run pages.yml
+```
+
+In a fork, first choose “GitHub Actions” as the source under Settings → Pages.
 
 ## Things to try
 

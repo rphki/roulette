@@ -14,4 +14,7 @@
     <InternalsVisibleTo Include="Roulette.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Roulette.Rules\Roulette.Rules.csproj" />
+  </ItemGroup>
 </Project>

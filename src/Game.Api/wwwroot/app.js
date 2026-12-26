@@ -1,4 +1,7 @@
 const red = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+// Set by the browser demo (src/Roulette.Web), which answers the same requests without a server.
+const demo = window.rouletteDemo ?? null;
+const send = demo ? demo.send : (url, options) => fetch(url, options);
 let token = localStorage.getItem("roulette-token");
 let currentTable = null;
 let currentRound = null;
@@ -43,6 +46,9 @@ const numberTone = number => betTone(String(number));
 const resultCell = number =>
   `<td class="result"><span class="pill pill-num ${numberTone(number)}"><span>${esc(number)}</span></span></td>`;
 const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
+const receiptCell = roundId => demo
+  ? ""
+  : `<td><a class="receipt" href="/api/rounds/${esc(roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td>`;
 const wheelOrder = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
 const pocketSpan = 360 / wheelOrder.length;
 const rotorTurns = 3;
@@ -221,7 +227,7 @@ function showNotice(message) {
 async function json(url, options = {}) {
   let response;
   try {
-    response = await fetch(url, {
+    response = await send(url, {
       ...options,
       headers: { "Content-Type": "application/json", ...auth(), ...options.headers }
     });
@@ -250,7 +256,7 @@ $("login-form").addEventListener("submit", async event => {
   try {
     const session = await json("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ username: $("username").value, password: $("password").value })
+      body: JSON.stringify({ username: $("username").value, password: $("password")?.value })
     });
     if (!session?.token) {
       throw new Error("Login response had no token. Check Identity.Api on port 5103.");
@@ -272,15 +278,18 @@ $("login-form").addEventListener("submit", async event => {
 
 $("logout").addEventListener("click", async () => {
   try {
-    await fetch("/api/auth/logout", { method: "POST", headers: auth() });
+    await send("/api/auth/logout", { method: "POST", headers: auth() });
   } catch {
     // Local logout still clears the session.
   }
 
   token = null;
   localStorage.removeItem("roulette-token");
-  showStatus("Signed out.");
+  showStatus(demo ? "" : "Signed out.");
   await refreshMe();
+  if (demo) {
+    $("username").focus();
+  }
 });
 
 $("topup").addEventListener("click", async () => {
@@ -347,6 +356,20 @@ function renderOpenBets(bets) {
     : emptyOpenBets;
 }
 
+// Only the demo page has this section.
+function renderTableBets(bets) {
+  const section = $("table-bets");
+  if (!section) {
+    return;
+  }
+
+  section.innerHTML = bets.length
+    ? `<table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Stake</th></tr></thead><tbody>${bets.map(bet =>
+      `<tr><td>${esc(bet.playerName)}</td>${betCell(bet.bet)}<td class="num">${esc(bet.stake)}</td></tr>`
+    ).join("")}</tbody></table>`
+    : "No bets yet.";
+}
+
 function showPlayer(name, balance) {
   $("player").hidden = false;
   $("player-name").textContent = name;
@@ -397,18 +420,20 @@ async function loadLobby() {
       `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p class="card-phase"><span>${esc(phaseLabel(table.status))} · ${table.openBetCount} bets</span>${phaseGhosts}</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
     ).join("");
     document.querySelectorAll("[data-table]").forEach(button => {
-      button.onclick = async () => {
-        currentTable = button.dataset.table;
-        $("table-prompt").hidden = true;
-        $("table-view").classList.remove("is-placeholder");
-        $("table-view").inert = false;
-        showNotice("");
-        await loadTable();
-      };
+      button.onclick = () => openTable(button.dataset.table);
     });
   } catch (error) {
     showStatus(error.message, true);
   }
+}
+
+async function openTable(tableId) {
+  currentTable = tableId;
+  $("table-prompt").hidden = true;
+  $("table-view").classList.remove("is-placeholder");
+  $("table-view").inert = false;
+  showNotice("");
+  await loadTable();
 }
 
 async function loadTable() {
@@ -435,6 +460,7 @@ async function loadTable() {
     }
     renderPhase();
     renderOpenBets(state.ownOpenBets || []);
+    renderTableBets(state.currentRound.bets);
     const last = state.phase === "result" && state.currentRound.winningNumber != null
       ? state.currentRound
       : state.lastRound;
@@ -445,6 +471,9 @@ async function loadTable() {
       : "No completed round yet.";
     await loadLobby();
     await loadLeaderboard();
+    if (demo && token) {
+      await loadHistory();
+    }
   } catch (error) {
     showNotice(error.message);
   }
@@ -468,10 +497,10 @@ async function loadHistory() {
     const rows = await json("/api/history");
     const body = rows.length
       ? rows.map(row =>
-        `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}${resultCell(row.winningNumber)}${scoreCell(row.scoreDelta)}<td><a class="receipt" href="/api/rounds/${esc(row.roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td></tr>`
+        `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}${resultCell(row.winningNumber)}${scoreCell(row.scoreDelta)}${receiptCell(row.roundId)}</tr>`
       ).join("")
       : `<tr><td colspan="5">No games yet.</td></tr>`;
-    $("history").innerHTML = `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="result">Result</th><th class="num">Score</th><th>Receipt</th></tr></thead><tbody>${body}</tbody></table>`;
+    $("history").innerHTML = `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="result">Result</th><th class="num">Score</th>${demo ? "" : "<th>Receipt</th>"}</tr></thead><tbody>${body}</tbody></table>`;
   } catch {
     $("history").textContent = "History unavailable.";
   }
@@ -480,6 +509,10 @@ async function loadHistory() {
 refreshMe();
 loadLobby();
 loadLeaderboard();
+if (demo) {
+  openTable("classic");
+}
+
 setInterval(() => {
   loadLobby();
   if (currentTable) {
