@@ -3,7 +3,7 @@
 
 /* On a narrow screen the three columns stack and the page scrolls. The table comes first. */
 @media (max-width: 60rem) {
-  body { height: auto; min-height: 100vh; overflow: auto; }
+  body { height: auto; min-height: 100vh; overflow: auto; grid-template-columns: minmax(0, 1fr); }
   header { flex-wrap: wrap; }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .table-pane { order: -1; width: 100%; align-items: center; }

@@ -7,10 +7,17 @@ body {
   overflow: hidden;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
+  /* As wide as the three columns together. */
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
   gap: .35rem;
   padding: .4rem .5rem;
 }
 header, .row { display: flex; align-items: center; gap: .5rem; }
+/* The header takes the width of the columns and does not add to it. */
+body > header, .status { width: 0; min-width: 100%; }
+header > :not(p) { flex: 0 0 auto; }
+header button { white-space: nowrap; }
 header h1, h2, h3, p { margin: 0; }
 header h1 { font-size: 1.15rem; }
 #login, #logout { margin-left: auto; }
