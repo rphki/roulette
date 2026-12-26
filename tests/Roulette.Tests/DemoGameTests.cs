@@ -212,6 +212,32 @@ public sealed class DemoGameTests
         Assert.Equal(404, Send("GET", "/api/tables/none").Status);
     }
 
+    [Fact]
+    public void Api_Errors_HaveACode()
+    {
+        Assert.Equal("name-needed", Code("GET", "/api/me", null, null));
+        Assert.Equal("invalid-name", Code("POST", "/api/auth/login", """{"username":" "}""", null));
+        Assert.Equal("table-missing", Code("GET", "/api/tables/none", null, null));
+        Assert.Equal("invalid-bet", BetCode("classic", 11));
+        Assert.Equal("table-missing", BetCode("none", 1));
+        for (var bet = 0; bet < 10; bet++)
+        {
+            Bet($"request-{bet}", "red", 10);
+        }
+
+        Assert.Equal("insufficient-balance", BetCode("classic", 1));
+        Pass(10);
+        Assert.Equal("round-closed", BetCode("classic", 1));
+
+        string? BetCode(string table, int stake) => Code(
+            "POST",
+            $"/api/tables/{table}/bets",
+            JsonSerializer.Serialize(new { clientRequestId = "code", bet = "red", stake }),
+            SignedIn);
+        string? Code(string method, string path, string? body, string? authorization) =>
+            Send(method, path, body, authorization).Json.GetProperty("code").GetString();
+    }
+
     private DemoTableState Classic() => game.GetTable("classic", signedIn: true)!;
 
     private DemoBetStatus Bet(string requestId, string bet, int stake) =>

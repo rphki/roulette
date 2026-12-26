@@ -22,7 +22,7 @@ public sealed record DemoDurations(
 
 // The JSON shapes below match what the page reads from the Game.Api routes.
 public sealed record DemoResponse(int Status, string Body);
-public sealed record DemoError(string Error);
+public sealed record DemoError(string? Code, string Error);
 public sealed record DemoLogin(string? Username);
 public sealed record DemoSession(string Token, string PlayerId, string PlayerName);
 public sealed record DemoPlayer(string PlayerId, string PlayerName, int Balance);

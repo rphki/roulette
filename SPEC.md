@@ -37,6 +37,9 @@ entries use stable IDs, so retries cannot duplicate a stake or payout.
 Leaderboard scores are reported once per player per settled round as one
 round-level batch.
 
+The page is in English and German. A switch in the header changes the language, and
+the browser remembers it.
+
 Authenticated history and receipt routes expose only the requesting player's
 bets and ledger entries. Structured bet-decision events include request, round,
 player, decision, and ledger references. `/api/monitoring/alerts` reports

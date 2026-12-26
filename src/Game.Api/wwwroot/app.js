@@ -12,47 +12,43 @@ let clockOffset = 0;
 let revealedNumber = null;
 let spinningSeconds = 8;
 let wheelNumber = null;
-const phaseNames = {
-  "place-bets": "Place your bets",
-  "last-bets": "Last bets",
-  "rien-ne-va-plus": "Rien ne va plus",
-  spinning: "Spinning",
-  result: "Result",
-  settled: "Settled"
-};
-const phaseLabel = status => phaseNames[status] || status;
+const phases = ["place-bets", "last-bets", "rien-ne-va-plus", "spinning", "result", "settled"];
+const phaseLabel = status => phases.includes(status) ? t(`phase.${status}`) : status;
 const $ = id => document.getElementById(id);
 const auth = () => token ? { Authorization: `Bearer ${token}` } : {};
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 }[ch]));
-const phaseGhosts = Object.values(phaseNames)
-  .map(label => `<span>${esc(label)} · 00 bets</span>`)
+// Hidden texts of all phases keep the width of a lobby card constant.
+const phaseGhosts = () => phases
+  .map(status => `<span>${esc(t("lobby.phase", { phase: phaseLabel(status), count: "00" }))}</span>`)
   .join("");
-const betLabel = bet => bet.startsWith("number:") ? bet.slice("number:".length) : bet;
+const tableName = ({ tableId, name }) => hasText(`table.${tableId}`) ? t(`table.${tableId}`) : name;
+const betValue = bet => bet.startsWith("number:") ? bet.slice("number:".length) : bet;
+const betLabel = value => hasText(`bet.${value}`) ? t(`bet.${value}`) : value;
 // The player ID tells who is a computer player. The name does not: a visitor may use any name.
 const npcStyles = [
-  { prefix: "npc-cautious-", symbol: "🐢", text: "Cautious: 1 point on red or black" },
-  { prefix: "npc-bold-", symbol: "🔥", text: "Bold: 5 points on a single number" }
+  { prefix: "npc-cautious-", symbol: "🐢", text: "npc.cautious" },
+  { prefix: "npc-bold-", symbol: "🔥", text: "npc.bold" }
 ];
 const playerCell = ({ playerId, playerName }) => {
   const style = npcStyles.find(({ prefix }) => playerId?.startsWith(prefix));
   const symbol = style
-    ? `<span class="npc" role="img" aria-label="${esc(style.text)}" title="${esc(style.text)}">${style.symbol}</span> `
+    ? `<span class="npc" role="img" aria-label="${esc(t(style.text))}" title="${esc(t(style.text))}">${style.symbol}</span> `
     : "";
   return `<td>${symbol}${esc(playerName)}</td>`;
 };
 const scoreCell = value => `<td class="num${Number(value) < 0 ? " neg" : ""}">${esc(value)}</td>`;
-const betTone = label => {
-  if (label === "even" || label === "odd") return "plain";
-  if (label === "red" || label === "black") return label;
-  const n = Number(label);
+const betTone = value => {
+  if (value === "even" || value === "odd") return "plain";
+  if (value === "red" || value === "black") return value;
+  const n = Number(value);
   if (n === 0) return "zero";
   return red.has(n) ? "red" : "black";
 };
 const betCell = bet => {
-  const label = betLabel(bet);
-  return `<td class="bet"><span class="pill ${betTone(label)}"><span>${esc(label)}</span></span></td>`;
+  const value = betValue(bet);
+  return `<td class="bet"><span class="pill ${betTone(value)}"><span>${esc(betLabel(value))}</span></span></td>`;
 };
 const numberTone = number => betTone(String(number));
 const resultCell = number =>
@@ -60,7 +56,7 @@ const resultCell = number =>
 const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
 const receiptCell = roundId => demo
   ? ""
-  : `<td><a class="receipt" href="/api/rounds/${esc(roundId)}/receipt" target="_blank" aria-label="Receipt">${receiptIcon}</a></td>`;
+  : `<td><a class="receipt" href="/api/rounds/${esc(roundId)}/receipt" target="_blank" aria-label="${esc(t("column.receipt"))}">${receiptIcon}</a></td>`;
 const wheelOrder = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
 const pocketSpan = 360 / wheelOrder.length;
 const rotorTurns = 3;
@@ -214,10 +210,10 @@ function renderWheel() {
 
 function wheelLabel() {
   if (wheelNumber == null || (phase !== "spinning" && phase !== "result")) {
-    return "Roulette wheel";
+    return t("wheel.idle");
   }
 
-  return phase === "result" ? `Wheel stopped on ${wheelNumber}` : "Wheel spinning";
+  return phase === "result" ? t("wheel.stopped", { number: wheelNumber }) : t("wheel.spinning");
 }
 
 buildWheel();
@@ -244,11 +240,15 @@ async function json(url, options = {}) {
       headers: { "Content-Type": "application/json", ...auth(), ...options.headers }
     });
   } catch {
-    throw new Error(`Cannot reach ${url}. Is Game.Api running, and are Identity/Wallet/Leaderboard up?`);
+    throw new Error(t("error.unreachable", { url }));
   }
 
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
+    if (body?.code && hasText(`error.${body.code}`)) {
+      throw new Error(t(`error.${body.code}`));
+    }
+
     throw new Error(body?.error || body?.title || `${response.status} ${response.statusText}`);
   }
 
@@ -264,14 +264,14 @@ for (let n = 0; n <= 36; n++) {
 
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
-  showStatus("Signing in…");
+  showStatus(t("login.signing-in"));
   try {
     const session = await json("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ username: $("username").value, password: $("password")?.value })
     });
     if (!session?.token) {
-      throw new Error("Login response had no token. Check Identity.Api on port 5103.");
+      throw new Error(t("login.no-token"));
     }
 
     token = session.token;
@@ -297,7 +297,7 @@ $("logout").addEventListener("click", async () => {
 
   token = null;
   localStorage.removeItem("roulette-token");
-  showStatus(demo ? "" : "Signed out.");
+  showStatus(demo ? "" : t("login.signed-out"));
   await refreshMe();
   if (demo) {
     $("username").focus();
@@ -309,7 +309,7 @@ $("topup").addEventListener("click", async () => {
     await json("/api/wallet/topup", { method: "POST" });
     await refreshMe();
     await loadTable();
-    showNotice("Topped up 50 points.");
+    showNotice(t("player.topped-up"));
   } catch (error) {
     showNotice(error.message);
   }
@@ -353,7 +353,7 @@ $("bet-form").addEventListener("submit", async event => {
         stake: Number($("stake").value)
       })
     });
-    showNotice("Bet accepted.");
+    showNotice(t("bet.accepted"));
     await loadTable();
   } catch (error) {
     showNotice(error.message);
@@ -376,16 +376,16 @@ function renderTableBets(bets) {
   }
 
   section.innerHTML = bets.length
-    ? `<table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Stake</th></tr></thead><tbody>${bets.map(bet =>
+    ? `<table class="log-table"><thead><tr><th>${esc(t("column.player"))}</th><th class="bet">${esc(t("column.bet"))}</th><th class="num">${esc(t("column.stake"))}</th></tr></thead><tbody>${bets.map(bet =>
       `<tr>${playerCell(bet)}${betCell(bet.bet)}<td class="num">${esc(bet.stake)}</td></tr>`
     ).join("")}</tbody></table>`
-    : "No bets yet.";
+    : esc(t("log.no-bets"));
 }
 
 function showPlayer(name, balance) {
   $("player").hidden = false;
   $("player-name").textContent = name;
-  $("player-points").textContent = `${balance} points`;
+  $("player-points").textContent = t("player.points", { balance });
   if (!$("open-bets").children.length) {
     renderOpenBets([]);
   }
@@ -419,7 +419,7 @@ async function refreshMe() {
     localStorage.removeItem("roulette-token");
     hidePlayer();
     showStatus(
-      `Session dropped: ${error.message}. Is Wallet.Api running on port 5104?`,
+      t("login.dropped", { reason: error.message }),
       true
     );
   }
@@ -428,8 +428,9 @@ async function refreshMe() {
 async function loadLobby() {
   try {
     const tables = await json("/api/tables");
+    const ghosts = phaseGhosts();
     $("tables").innerHTML = tables.map(table =>
-      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${table.name}</h3><p class="card-phase"><span>${esc(phaseLabel(table.status))} · ${table.openBetCount} bets</span>${phaseGhosts}</p><p>Last: ${table.lastWinningNumber ?? "—"}</p><button data-table="${table.tableId}">Watch / join</button></article>`
+      `<article class="card${table.tableId === currentTable ? " selected" : ""}"><h3>${esc(tableName(table))}</h3><p class="card-phase"><span>${esc(t("lobby.phase", { phase: phaseLabel(table.status), count: table.openBetCount }))}</span>${ghosts}</p><p>${esc(t("lobby.last", { number: table.lastWinningNumber ?? "—" }))}</p><button data-table="${table.tableId}">${esc(t("lobby.join"))}</button></article>`
     ).join("");
     document.querySelectorAll("[data-table]").forEach(button => {
       button.onclick = () => openTable(button.dataset.table);
@@ -465,10 +466,10 @@ async function loadTable() {
       ? state.currentRound.winningNumber
       : null;
     revealedNumber = state.phase === "result" ? state.currentRound.winningNumber : null;
-    $("table-name").textContent = state.table.name;
+    $("table-name").textContent = tableName(state.table);
     $("bet-form").hidden = state.balance == null;
     if (state.balance != null) {
-      $("player-points").textContent = `${state.balance} points`;
+      $("player-points").textContent = t("player.points", { balance: state.balance });
     }
     renderPhase();
     renderOpenBets(state.ownOpenBets || []);
@@ -477,10 +478,10 @@ async function loadTable() {
       ? state.currentRound
       : state.lastRound;
     $("last-result").innerHTML = last
-      ? `<div class="last-block"><div class="winning ${numberTone(last.winningNumber)}">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>Player</th><th class="bet">Bet</th><th class="num">Score</th></tr></thead><tbody>${last.bets.map(b =>
+      ? `<div class="last-block"><div class="winning ${numberTone(last.winningNumber)}">${esc(last.winningNumber)}</div><table class="log-table"><thead><tr><th>${esc(t("column.player"))}</th><th class="bet">${esc(t("column.bet"))}</th><th class="num">${esc(t("column.score"))}</th></tr></thead><tbody>${last.bets.map(b =>
         `<tr>${playerCell(b)}${betCell(b.bet)}${scoreCell(b.scoreDelta)}</tr>`
       ).join("")}</tbody></table></div>`
-      : "No completed round yet.";
+      : esc(t("log.no-result"));
     await loadLobby();
     await loadLeaderboard();
     if (demo && token) {
@@ -500,7 +501,7 @@ async function loadLeaderboard() {
       ).join("")}</tbody></table>`
       : "";
   } catch {
-    $("leaderboard").innerHTML = "Leaderboard unavailable";
+    $("leaderboard").textContent = t("leaderboard.unavailable");
   }
 }
 
@@ -511,19 +512,34 @@ async function loadHistory() {
       ? rows.map(row =>
         `<tr><td>${esc(row.tableId)}</td>${betCell(row.bet)}${resultCell(row.winningNumber)}${scoreCell(row.scoreDelta)}${receiptCell(row.roundId)}</tr>`
       ).join("")
-      : `<tr><td colspan="5">No games yet.</td></tr>`;
-    $("history").innerHTML = `<table class="log-table"><thead><tr><th>Table</th><th class="bet">Bet</th><th class="result">Result</th><th class="num">Score</th>${demo ? "" : "<th>Receipt</th>"}</tr></thead><tbody>${body}</tbody></table>`;
+      : `<tr><td colspan="5">${esc(t("log.no-games"))}</td></tr>`;
+    $("history").innerHTML = `<table class="log-table"><thead><tr><th>${esc(t("column.table"))}</th><th class="bet">${esc(t("column.bet"))}</th><th class="result">${esc(t("column.result"))}</th><th class="num">${esc(t("column.score"))}</th>${demo ? "" : `<th>${esc(t("column.receipt"))}</th>`}</tr></thead><tbody>${body}</tbody></table>`;
   } catch {
-    $("history").textContent = "History unavailable.";
+    $("history").textContent = t("log.history-unavailable");
   }
 }
 
-$("npc-legend").innerHTML = npcStyles
-  .map(({ symbol, text }) => `<span>${symbol} ${esc(text)}</span>`)
-  .join("");
-refreshMe();
-loadLobby();
-loadLeaderboard();
+function renderLegend() {
+  $("npc-legend").innerHTML = npcStyles
+    .map(({ symbol, text }) => `<span>${symbol} ${esc(t(text))}</span>`)
+    .join("");
+}
+
+function refreshAll() {
+  renderLegend();
+  refreshMe();
+  loadLobby();
+  loadLeaderboard();
+}
+
+document.addEventListener("texts-changed", () => {
+  showStatus("");
+  showNotice("");
+  refreshAll();
+  loadTable();
+});
+
+refreshAll();
 if (demo) {
   openTable("classic");
 }

@@ -365,7 +365,7 @@ static async Task<IResult> PlaceBet(
         || request.Stake is < 1 or > 10
         || !BettingRules.TryParseBet(request.Bet ?? string.Empty, out var normalizedBet))
     {
-        return Results.BadRequest(new { error = "Use a request ID, a valid bet, and a stake from 1 to 10." });
+        return Results.BadRequest(new { code = "invalid-bet", error = "Use a request ID, a valid bet, and a stake from 1 to 10." });
     }
 
     var now = DateTimeOffset.UtcNow;
@@ -387,7 +387,7 @@ static async Task<IResult> PlaceBet(
     var table = store.GetTable(tableId);
     if (table is null)
     {
-        return Results.NotFound(new { error = "Table not found." });
+        return Results.NotFound(new { code = "table-missing", error = "Table not found." });
     }
 
     await wallet.EnsureAccountAsync(player, cancellationToken);
@@ -409,7 +409,7 @@ static async Task<IResult> PlaceBet(
             now);
         LogDecision(logger, rejected);
         store.RecordDecision(rejected);
-        return Results.Conflict(new { error = "Insufficient balance." });
+        return Results.Conflict(new { code = "insufficient-balance", error = "Insufficient balance." });
     }
 
     var result = store.AcceptBet(
@@ -433,8 +433,8 @@ static async Task<IResult> PlaceBet(
         LogDecision(logger, rejected);
         store.RecordDecision(rejected);
         return result.Status == AcceptBetStatus.TableMissing
-            ? Results.NotFound()
-            : Results.Conflict(new { error = "Round is closed." });
+            ? Results.NotFound(new { code = "table-missing", error = "Table not found." })
+            : Results.Conflict(new { code = "round-closed", error = "Round is closed." });
     }
 
     var decision = new BetDecision(

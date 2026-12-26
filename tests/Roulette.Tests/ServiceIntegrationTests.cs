@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Roulette.Tests;
 
@@ -129,6 +131,86 @@ public sealed class ServiceIntegrationTests
         Assert.Equal("nosniff", HeaderValue(unauthorized, "X-Content-Type-Options"));
     });
 
+    [Fact]
+    public Task GameApi_RejectedBets_HaveACode() => WithSignedInPlayer(60, async client =>
+    {
+        await AssertRejected(client, "classic", "red", 11, HttpStatusCode.BadRequest, "invalid-bet");
+        await AssertRejected(client, "none", "red", 1, HttpStatusCode.NotFound, "table-missing");
+        for (var bet = 0; bet < 10; bet++)
+        {
+            using var accepted = await PlaceBet(client, "classic", "red", 10);
+            Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
+        }
+
+        await AssertRejected(client, "classic", "red", 1, HttpStatusCode.Conflict, "insufficient-balance");
+    });
+
+    [Fact]
+    public Task GameApi_LateBet_HasACode() => WithSignedInPlayer(0, client =>
+        AssertRejected(client, "classic", "red", 1, HttpStatusCode.Conflict, "round-closed"));
+
+    private static async Task AssertRejected(
+        HttpClient client,
+        string table,
+        string bet,
+        int stake,
+        HttpStatusCode status,
+        string code)
+    {
+        using var response = await PlaceBet(client, table, bet, stake);
+        Assert.Equal(status, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorRow>();
+        Assert.Equal(code, error!.Code);
+        Assert.False(string.IsNullOrEmpty(error.Error));
+    }
+
+    private static Task<HttpResponseMessage> PlaceBet(HttpClient client, string table, string bet, int stake) =>
+        client.PostAsJsonAsync(
+            $"/api/tables/{table}/bets",
+            new { clientRequestId = Guid.NewGuid().ToString("N"), bet, stake });
+
+    // Game.Api with the real Identity and Wallet services behind it, all in this process.
+    private static async Task WithSignedInPlayer(int bettingSeconds, Func<HttpClient, Task> test)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"roulette-bets-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            await using var identity = new WebApplicationFactory<IdentityApiMarker>();
+            await using var wallet = new WebApplicationFactory<WalletApiMarker>()
+                .WithWebHostBuilder(builder => builder.UseSetting(
+                    "Wallet:DatabasePath",
+                    Path.Combine(directory, "wallet.db")));
+            await using var game = new WebApplicationFactory<Game.Api.GameApiMarker>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseSetting("Game:DatabasePath", Path.Combine(directory, "roulette.db"));
+                    builder.UseSetting("Croupier:PlaceBetsSeconds", $"{bettingSeconds}");
+                    builder.UseSetting("Croupier:LastBetsSeconds", "0");
+                    builder.UseSetting("Croupier:SpinningSeconds", "60");
+                    builder.ConfigureServices(services =>
+                    {
+                        services.AddHttpClient("identity")
+                            .ConfigurePrimaryHttpMessageHandler(() => identity.Server.CreateHandler());
+                        services.AddHttpClient("wallet")
+                            .ConfigurePrimaryHttpMessageHandler(() => wallet.Server.CreateHandler());
+                    });
+                });
+            var client = game.CreateClient();
+            using var login = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { username = "alice", password = "password" });
+            var session = await login.Content.ReadFromJsonAsync<SessionRow>();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.Token);
+            await test(client);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static async Task WithGameApi(Func<HttpClient, Task> test)
     {
         var directory = Path.Combine(Path.GetTempPath(), $"roulette-headers-{Guid.NewGuid():N}");
@@ -165,6 +247,8 @@ public sealed class ServiceIntegrationTests
 
     private sealed record LeaderboardRow(string? PlayerId, string PlayerName, int Score);
     private sealed record IdentityRow(string PlayerId, string PlayerName);
+    private sealed record SessionRow(string Token);
+    private sealed record ErrorRow(string Code, string Error);
     private sealed record WalletBalance(int Balance);
     private sealed record WalletEntry(string EntryId, int Amount);
 }

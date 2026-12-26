@@ -14,6 +14,11 @@ header, .row { display: flex; align-items: center; gap: .5rem; }
 header h1, h2, h3, p { margin: 0; }
 header h1 { font-size: 1.15rem; }
 #login, #logout { margin-left: auto; }
+.language { display: flex; }
+.language button { background: transparent; color: inherit; font-size: .8rem; }
+.language button:first-child { border-radius: .35rem 0 0 .35rem; }
+.language button:last-child { border-radius: 0 .35rem .35rem 0; border-left: 0; }
+.language button[aria-pressed="true"] { background: #28513d; }
 #login-form { display: flex; gap: .35rem; }
 button, input { border: 1px solid #4b8265; border-radius: .35rem; padding: .3rem .45rem; }
 button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700; }
@@ -193,7 +198,8 @@ label:has(input:disabled) { opacity: .45; cursor: default; }
 .number-grid label:has(input:checked),
 .outside label:has(input:checked) { outline: 2px solid #ffe08a; }
 .outside { display: flex; flex-direction: column; gap: .15rem; }
-.outside label { min-height: 2.1rem; background: #145c38; }
+/* The size follows the column, so "Ungerade" fits on a phone too. */
+.outside label { min-height: 2.1rem; background: #145c38; font-size: min(1rem, calc(var(--felt-h) * .034)); }
 .outside label.black { background: #111; }
 .actions { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
 .actions input { width: 100%; }
@@ -281,6 +287,7 @@ a { color: #ffd86a; }
   visibility: hidden;
   grid-area: 1 / 1;
 }
+html[lang="de"] .pill:not(.pill-num)::before { content: "ungerade"; }
 .pill > span {
   position: absolute;
   inset: 0;

@@ -3,46 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Roulette</title>
+  <title data-text="page.title"></title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header>
-    <h1>Roulette</h1>
+    <h1 data-text="page.heading"></h1>
     <div id="login">
-      <form id="login-form" title="Test accounts: alice/password and bob/password. Start Identity (:5103) and Wallet (:5104) with Game.">
-        <input id="username" value="alice" aria-label="Username" required>
-        <input id="password" value="password" type="password" aria-label="Password" required>
-        <button>Log in</button>
+      <form id="login-form" data-text-title="login.hint">
+        <input id="username" value="alice" data-text-label="login.username" required>
+        <input id="password" value="password" type="password" data-text-label="login.password" required>
+        <button data-text="login.submit"></button>
       </form>
     </div>
-    <button id="logout" hidden>Log out</button>
+    <button id="logout" data-text="login.logout" hidden></button>
+    <div class="language" role="group" data-text-label="language.label">
+      <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+      <button type="button" data-language="de" lang="de" aria-label="Deutsch">DE</button>
+    </div>
   </header>
   <p id="status" class="status" role="status"></p>
   <div class="layout">
     <aside class="rail">
       <section class="lobby">
-        <h2>Lobby</h2>
+        <h2 data-text="lobby.title"></h2>
         <div id="tables" class="cards"></div>
       </section>
       <section class="board">
-        <h2>Leaderboard</h2>
+        <h2 data-text="leaderboard.title"></h2>
         <div id="leaderboard"></div>
         <p id="npc-legend"></p>
       </section>
       <section class="player" id="player" hidden>
         <h2 class="player-title"><svg class="person" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg><span id="player-name"></span></h2>
         <p id="player-points"></p>
-        <button id="topup" type="button">Top up 50</button>
-        <h3>Open bets</h3>
+        <button id="topup" type="button" data-text="player.topup"></button>
+        <h3 data-text="player.open-bets"></h3>
         <table class="log-table">
-          <thead><tr><th class="bet">Bet</th><th class="num">Stake</th></tr></thead>
+          <thead><tr><th class="bet" data-text="column.bet"></th><th class="num" data-text="column.stake"></th></tr></thead>
           <tbody id="open-bets"><tr><td class="placeholder" colspan="2"> - </td></tr></tbody>
         </table>
       </section>
     </aside>
-    <section class="table-pane" aria-label="Table">
-      <p id="table-prompt">Pick a table.</p>
+    <section class="table-pane" data-text-label="table.label">
+      <p id="table-prompt" data-text="table.pick"></p>
       <div id="table-view" class="is-placeholder" inert>
         <div class="row">
           <h2 id="table-name"></h2>
@@ -52,19 +56,19 @@
           <span id="round-clock"></span>
         </div>
         <div class="stage">
-          <div id="wheel" class="wheel" role="img" aria-label="Roulette wheel"></div>
+          <div id="wheel" class="wheel" role="img" data-text-label="wheel.idle"></div>
           <div class="felt-row">
             <div id="number-grid" class="number-grid"></div>
             <div class="bet-column">
               <div class="outside">
-                <label><input type="radio" name="bet" form="bet-form" value="even" checked>Even</label>
-                <label><input type="radio" name="bet" form="bet-form" value="odd">Odd</label>
-                <label class="red"><input type="radio" name="bet" form="bet-form" value="red">Red</label>
-                <label class="black"><input type="radio" name="bet" form="bet-form" value="black">Black</label>
+                <label><input type="radio" name="bet" form="bet-form" value="even" checked><span data-text="field.even"></span></label>
+                <label><input type="radio" name="bet" form="bet-form" value="odd"><span data-text="field.odd"></span></label>
+                <label class="red"><input type="radio" name="bet" form="bet-form" value="red"><span data-text="field.red"></span></label>
+                <label class="black"><input type="radio" name="bet" form="bet-form" value="black"><span data-text="field.black"></span></label>
               </div>
               <form id="bet-form" class="actions">
-                <label>Stake <input id="stake" type="number" min="1" max="10" value="1"></label>
-                <button>Place bet</button>
+                <label><span data-text="bet.stake"></span> <input id="stake" type="number" min="1" max="10" value="1"></label>
+                <button data-text="bet.submit"></button>
               </form>
             </div>
           </div>
@@ -73,17 +77,18 @@
     </section>
     <aside class="side">
       <section class="log">
-        <h2>Log</h2>
+        <h2 data-text="log.title"></h2>
         <p id="notice"></p>
-        <h3>Last result</h3>
-        <div id="last-result">No completed round yet.</div>
+        <h3 data-text="log.last-result"></h3>
+        <div id="last-result"><span data-text="log.no-result"></span></div>
         <div id="history-section" hidden>
-          <h3>Your history</h3>
+          <h3 data-text="log.history"></h3>
           <div id="history"></div>
         </div>
       </section>
     </aside>
   </div>
+  <script src="texts.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

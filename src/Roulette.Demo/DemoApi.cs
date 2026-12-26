@@ -28,8 +28,8 @@ public sealed class DemoApi(DemoGame game)
                 ("GET", _) when path.StartsWith(TablePrefix, StringComparison.Ordinal) =>
                     game.GetTable(path[TablePrefix.Length..], signedIn) is { } state
                         ? Ok(state, DemoJson.Default.DemoTableState)
-                        : Error(404, "Table not found."),
-                _ when !signedIn => Error(401, "Enter your name to play."),
+                        : Error(404, "Table not found.", "table-missing"),
+                _ when !signedIn => Error(401, "Enter your name to play.", "name-needed"),
                 ("GET", "/api/me") => Ok(game.Player, DemoJson.Default.DemoPlayer),
                 ("GET", "/api/history") => Ok(game.History(), DemoJson.Default.IReadOnlyListDemoHistoryItem),
                 ("POST", "/api/wallet/topup") =>
@@ -52,7 +52,7 @@ public sealed class DemoApi(DemoGame game)
         var login = Read(body, DemoJson.Default.DemoLogin);
         return game.TryRename(login?.Username)
             ? Ok(new(Token, DemoGame.PlayerId, game.Player.PlayerName), DemoJson.Default.DemoSession)
-            : Error(400, $"Use a name with 1 to {DemoGame.MaxNameLength} characters.");
+            : Error(400, $"Use a name with 1 to {DemoGame.MaxNameLength} characters.", "invalid-name");
     }
 
     private DemoResponse PlaceBet(string tableId, string? body)
@@ -63,10 +63,10 @@ public sealed class DemoApi(DemoGame game)
         {
             DemoBetStatus.Accepted => Ok(bet!, DemoJson.Default.DemoBet) with { Status = 201 },
             DemoBetStatus.Duplicate => Ok(bet!, DemoJson.Default.DemoBet),
-            DemoBetStatus.TableMissing => Error(404, "Table not found."),
-            DemoBetStatus.RoundClosed => Error(409, "Round is closed."),
-            DemoBetStatus.InsufficientBalance => Error(409, "Insufficient balance."),
-            _ => Error(400, "Use a request ID, a valid bet, and a stake from 1 to 10.")
+            DemoBetStatus.TableMissing => Error(404, "Table not found.", "table-missing"),
+            DemoBetStatus.RoundClosed => Error(409, "Round is closed.", "round-closed"),
+            DemoBetStatus.InsufficientBalance => Error(409, "Insufficient balance.", "insufficient-balance"),
+            _ => Error(400, "Use a request ID, a valid bet, and a stake from 1 to 10.", "invalid-bet")
         };
     }
 
@@ -76,6 +76,6 @@ public sealed class DemoApi(DemoGame game)
     private static DemoResponse Ok<T>(T value, JsonTypeInfo<T> type) =>
         new(200, JsonSerializer.Serialize(value, type));
 
-    private static DemoResponse Error(int status, string message) =>
-        new(status, JsonSerializer.Serialize(new(message), DemoJson.Default.DemoError));
+    private static DemoResponse Error(int status, string message, string? code = null) =>
+        new(status, JsonSerializer.Serialize(new(code, message), DemoJson.Default.DemoError));
 }
