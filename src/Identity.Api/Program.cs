@@ -71,12 +71,12 @@ public sealed class IdentityStore
         {
             ["alice"] = new("player-alice", "alice", "password"),
             ["bob"] = new("player-bob", "bob", "password"),
-            ["cautious-1"] = new("npc-cautious-1", "cautious-1", "password"),
-            ["cautious-2"] = new("npc-cautious-2", "cautious-2", "password"),
-            ["cautious-3"] = new("npc-cautious-3", "cautious-3", "password"),
-            ["bold-1"] = new("npc-bold-1", "bold-1", "password"),
-            ["bold-2"] = new("npc-bold-2", "bold-2", "password"),
-            ["bold-3"] = new("npc-bold-3", "bold-3", "password")
+            ["cautious-1"] = new("npc-cautious-1", "Clara", "password"),
+            ["cautious-2"] = new("npc-cautious-2", "Carl", "password"),
+            ["cautious-3"] = new("npc-cautious-3", "Cora", "password"),
+            ["bold-1"] = new("npc-bold-1", "Bruno", "password"),
+            ["bold-2"] = new("npc-bold-2", "Bella", "password"),
+            ["bold-3"] = new("npc-bold-3", "Boris", "password")
         };
 
     private readonly ConcurrentDictionary<string, IdentitySession> sessions = new();

@@ -25,7 +25,7 @@ public sealed record LeaderboardReport(
     string? PlayerName,
     int? ScoreDelta,
     IReadOnlyList<LeaderboardResult>? Results);
-public sealed record LeaderboardRow(string PlayerName, int Score);
+public sealed record LeaderboardRow(string? PlayerId, string PlayerName, int Score);
 
 public sealed class LeaderboardStore
 {
@@ -48,7 +48,10 @@ public sealed class LeaderboardStore
                 static value => value.PlayerId ?? value.PlayerName.Trim(),
                 StringComparer.OrdinalIgnoreCase)
             .Select(static group =>
-                new LeaderboardRow(group.First().PlayerName.Trim(), group.Sum(value => value.ScoreDelta)))
+                new LeaderboardRow(
+                    group.First().PlayerId,
+                    group.First().PlayerName.Trim(),
+                    group.Sum(value => value.ScoreDelta)))
             .OrderByDescending(static row => row.Score)
             .ThenBy(static row => row.PlayerName, StringComparer.OrdinalIgnoreCase)
             .ToArray();

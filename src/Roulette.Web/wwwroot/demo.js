@@ -37,11 +37,13 @@ try {
   const script = document.createElement("script");
   script.src = "app.js";
   script.onload = () => {
+    delete status.dataset.text;
     status.textContent = "";
   };
   document.body.append(script);
 } catch (error) {
   console.error(error);
   status.dataset.error = "true";
-  status.textContent = "The game could not start. It needs a current browser with WebAssembly.";
+  status.dataset.text = "demo.start-failed";
+  status.textContent = t("demo.start-failed");
 }

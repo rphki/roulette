@@ -10,11 +10,14 @@ second part, “Where it started”, is the small first version that the tickets
   tables, rounds and bets in `App_Data/roulette.db`, settles every bet in a
   shared round against one stored draw, and persists payout orders in an outbox.
 - `Leaderboard.Api` (5102) accepts one idempotent report per round and ranks
-  aggregate scores by score descending, then name ascending. Its state is
-  intentionally in memory.
+  aggregate scores by score descending, then name ascending. Each row has
+  `playerId`, `playerName` and `score`; `playerId` is `null` for results reported
+  without one. Its state is intentionally in memory.
 - `Identity.Api` (5103) owns local accounts and bearer sessions. Human test
   accounts are `alice/password` and `bob/password`; cautious and bold NPC
-  accounts use the password `password`.
+  accounts use the password `password`. The page shows them by name: `cautious-1`
+  to `cautious-3` are Clara, Carl and Cora, `bold-1` to `bold-3` are Bruno, Bella
+  and Boris. The symbol 🐢 or 🔥 comes from the player ID, not from the name.
 - `Wallet.Api` (5104) owns `App_Data/wallet.db`. It gives each account 100
   points, supports fixed 50-point top-ups, reserves a unique bet stake, and
   books idempotent ledger orders. Balance is the sum of ledger amounts.
@@ -23,7 +26,8 @@ second part, “Where it started”, is the small first version that the tickets
 
 The lobby contains `classic` and `vip` tables. A spectator can see table state,
 NPC bets, and results. An authenticated player can place even, odd, red, black,
-or single-number bets with stakes from 1 to 10. Zero loses outside bets; a
+or single-number bets with stakes from 1 to 10. The page offers stakes of 1, 2, 5 and
+10 as piles of coins; several bets per round are allowed. Zero loses outside bets; a
 number win has a 35-point score profit and a total wallet credit of 36 times
 stake.
 
@@ -34,6 +38,9 @@ entries use stable IDs, so retries cannot duplicate a stake or payout.
 Leaderboard scores are reported once per player per settled round as one
 round-level batch.
 
+The page is in English and German. A switch in the header changes the language, and
+the browser remembers it. A question mark at each area opens a short help text.
+
 Authenticated history and receipt routes expose only the requesting player's
 bets and ledger entries. Structured bet-decision events include request, round,
 player, decision, and ledger references. `/api/monitoring/alerts` reports
@@ -42,9 +49,8 @@ synthetic repeated-request and repeated-rejection patterns.
 ## Browser demo
 
 `Roulette.Web` runs the game in the visitor's browser tab, as static files and
-without the services above. The page opens at Classic, where `cautious-1`,
-`cautious-2`, `bold-1` and `bold-2` bet in every round. `cautious-3` and `bold-3`
-play at VIP. A computer player without enough points gets a 50-point top-up.
+without the services above. The page opens at Classic, where Clara, Carl,
+Bruno and Bella bet in every round. Cora and Boris play at VIP. A computer player without enough points gets a 50-point top-up.
 
 A visitor watches, or enters a name of 1 to 20 characters and plays with 100
 points. There is no password. The browser remembers the name. `Change name` keeps

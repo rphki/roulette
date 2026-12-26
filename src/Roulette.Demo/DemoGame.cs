@@ -39,8 +39,10 @@ public sealed class DemoGame
         this.durations = durations ?? DemoDurations.Default;
         tables =
         [
-            NewTable("classic", "Classic Table", TimeSpan.Zero, "cautious-1", "bold-1", "cautious-2", "bold-2"),
-            NewTable("vip", "VIP Table", this.durations.TableStartDelay, "cautious-3", "bold-3")
+            NewTable("classic", "Classic Table", TimeSpan.Zero,
+                new("cautious-1", "Clara"), new("bold-1", "Bruno"), new("cautious-2", "Carl"), new("bold-2", "Bella")),
+            NewTable("vip", "VIP Table", this.durations.TableStartDelay,
+                new("cautious-3", "Cora"), new("bold-3", "Boris"))
         ];
         accounts = [player, .. tables.SelectMany(table => table.Npcs.Select(npc => npc.Account))];
         Advance();
@@ -143,7 +145,7 @@ public sealed class DemoGame
     [
         .. accounts
             .Where(account => account.HasPlayed)
-            .Select(account => new DemoScore(account.Name, account.Score))
+            .Select(account => new DemoScore(account.Id, account.Name, account.Score))
             .OrderByDescending(row => row.Score)
             .ThenBy(row => row.PlayerName, StringComparer.OrdinalIgnoreCase)
     ];
@@ -164,11 +166,11 @@ public sealed class DemoGame
                 item.Bet.ScoreDelta!.Value))
     ];
 
-    private Table NewTable(string id, string name, TimeSpan startDelay, params string[] npcs)
+    private Table NewTable(string id, string name, TimeSpan startDelay, params Npc[] npcs)
     {
         var round = new Round(id, clock.GetUtcNow());
         round.PhaseEndsAt = round.OpenedAt + durations.PlaceBets + startDelay;
-        return new(id, name, startDelay, round, [.. npcs.Select(npc => new Npc(npc))]);
+        return new(id, name, startDelay, round, [.. npcs]);
     }
 
     // Same phases as GameStore.AdvanceTable. Deadlines follow the previous deadline and not the
@@ -243,8 +245,8 @@ public sealed class DemoGame
             AddBet(
                 table,
                 npc.Account,
-                $"npc:{npc.Account.Name}:{round.Id}",
-                NpcStrategy.PickBet(npc.Strategy, npc.Account.Name, round.Id),
+                $"npc:{npc.Login}:{round.Id}",
+                NpcStrategy.PickBet(npc.Strategy, npc.Login, round.Id),
                 stake,
                 due);
         }
@@ -342,10 +344,12 @@ public sealed class DemoGame
         public bool HasPlayed { get; set; }
     }
 
-    private sealed class Npc(string name)
+    private sealed class Npc(string login, string name)
     {
-        public Account Account { get; } = new($"npc-{name}", name);
-        public string Strategy { get; } = name.Split('-')[0];
+        // Same login, player ID and name as the account in Identity.Api.
+        public string Login { get; } = login;
+        public Account Account { get; } = new($"npc-{login}", name);
+        public string Strategy { get; } = login.Split('-')[0];
     }
 
     private sealed class Table(string id, string name, TimeSpan startDelay, Round current, List<Npc> npcs)

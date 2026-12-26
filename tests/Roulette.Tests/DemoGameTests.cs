@@ -68,7 +68,7 @@ public sealed class DemoGameTests
         var item = Assert.Single(game.History());
         Assert.Equal(score, item.ScoreDelta);
         Assert.Equal(7, item.WinningNumber);
-        Assert.Contains(new DemoScore("Raphael", score), game.Leaderboard());
+        Assert.Contains(new DemoScore(DemoGame.PlayerId, "Raphael", score), game.Leaderboard());
     }
 
     [Fact]
@@ -109,11 +109,16 @@ public sealed class DemoGameTests
         Bet("request-1", "red", 5);
         Pass(19);
 
-        Assert.True(game.TryRename(" bold-1 "));
+        Assert.True(game.TryRename(" Clara "));
 
-        Assert.Equal(new DemoPlayer(DemoGame.PlayerId, "bold-1", 105), game.Player);
+        Assert.Equal(new DemoPlayer(DemoGame.PlayerId, "Clara", 105), game.Player);
         Assert.Single(game.History());
-        Assert.Equal(2, game.Leaderboard().Count(row => row.PlayerName == "bold-1"));
+        Assert.Equal(
+            ["npc-cautious-1", DemoGame.PlayerId],
+            game.Leaderboard()
+                .Where(row => row.PlayerName == "Clara")
+                .Select(row => row.PlayerId)
+                .Order());
         Assert.DoesNotContain(game.Leaderboard(), row => row.PlayerName == "Raphael");
     }
 
@@ -139,7 +144,20 @@ public sealed class DemoGameTests
             Assert.Equal(4, Classic().LastRound!.Bets.Count);
         }
 
-        Assert.Contains(new DemoScore("cautious-1", -300), game.Leaderboard());
+        Assert.Contains(new DemoScore("npc-cautious-1", "Clara", -300), game.Leaderboard());
+    }
+
+    [Fact]
+    public void ComputerPlayers_HaveNames_AndKeepTheirIds()
+    {
+        Pass(24);
+
+        Assert.Equal(
+            [("npc-cautious-1", "Clara"), ("npc-bold-1", "Bruno"), ("npc-cautious-2", "Carl"), ("npc-bold-2", "Bella")],
+            Classic().LastRound!.Bets.Select(bet => (bet.PlayerId, bet.PlayerName)));
+        Assert.Equal(
+            [("npc-cautious-3", "Cora"), ("npc-bold-3", "Boris")],
+            game.GetTable("vip", signedIn: false)!.CurrentRound.Bets.Select(bet => (bet.PlayerId, bet.PlayerName)));
     }
 
     [Fact]
@@ -192,6 +210,32 @@ public sealed class DemoGameTests
         Assert.Equal(400, Send("POST", "/api/auth/login", "no json").Status);
         Assert.Equal(404, Send("POST", "/api/tables/bets", null, SignedIn).Status);
         Assert.Equal(404, Send("GET", "/api/tables/none").Status);
+    }
+
+    [Fact]
+    public void Api_Errors_HaveACode()
+    {
+        Assert.Equal("name-needed", Code("GET", "/api/me", null, null));
+        Assert.Equal("invalid-name", Code("POST", "/api/auth/login", """{"username":" "}""", null));
+        Assert.Equal("table-missing", Code("GET", "/api/tables/none", null, null));
+        Assert.Equal("invalid-bet", BetCode("classic", 11));
+        Assert.Equal("table-missing", BetCode("none", 1));
+        for (var bet = 0; bet < 10; bet++)
+        {
+            Bet($"request-{bet}", "red", 10);
+        }
+
+        Assert.Equal("insufficient-balance", BetCode("classic", 1));
+        Pass(10);
+        Assert.Equal("round-closed", BetCode("classic", 1));
+
+        string? BetCode(string table, int stake) => Code(
+            "POST",
+            $"/api/tables/{table}/bets",
+            JsonSerializer.Serialize(new { clientRequestId = "code", bet = "red", stake }),
+            SignedIn);
+        string? Code(string method, string path, string? body, string? authorization) =>
+            Send(method, path, body, authorization).Json.GetProperty("code").GetString();
     }
 
     private DemoTableState Classic() => game.GetTable("classic", signedIn: true)!;

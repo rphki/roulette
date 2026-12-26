@@ -48,6 +48,18 @@ and are not separate entries in the process table.
 - `SettlementOutboxWorker` retries wallet bookings and leaderboard reports for
   rounds that are in `result` or `settled`.
 
+## Page texts
+
+`Game.Api/wwwroot/texts.js` holds all texts of the page in English and German,
+for both versions. HTML elements name a key in `data-text`, and scripts call
+`t(key, values)`. A switch in the header changes the language without a reload.
+The choice is kept in `localStorage`; without one, the browser language decides.
+
+Errors that a player can cause have a fixed `code` next to the English `error`:
+`invalid-bet`, `insufficient-balance`, `round-closed`, `table-missing`, and in the
+demo `invalid-name` and `name-needed`. The page shows its own text for a known
+code and `error` otherwise.
+
 ## Browser demo
 
 `Roulette.Web` is a second way to run the game, without any of the processes
@@ -62,7 +74,7 @@ app.js ─► demo.js ─► DemoHost.Send (WebAssembly) ─► DemoApi ─► D
   no background timer. Rounds missed in a hidden tab are not replayed.
 - `DemoApi` answers the `Game.Api` routes that the page uses, with the same JSON
   shapes. When such a route changes, change both.
-- `app.js` and `styles.css` have one source in `Game.Api/wwwroot`. The build of
+- `app.js`, `texts.js` and `styles.css` have one source in `Game.Api/wwwroot`. The build of
   `Roulette.Web` includes them. `demo.js` sets `window.rouletteDemo`, and `app.js`
   then sends its requests there instead of to a server.
 - The player ID is fixed and the name is only a label. The name is kept in
