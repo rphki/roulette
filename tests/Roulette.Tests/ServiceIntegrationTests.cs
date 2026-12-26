@@ -149,6 +149,33 @@ public sealed class ServiceIntegrationTests
     public Task GameApi_LateBet_HasACode() => WithSignedInPlayer(0, client =>
         AssertRejected(client, "classic", "red", 1, HttpStatusCode.Conflict, "round-closed"));
 
+    [Fact]
+    public Task GameApi_Receipt_NeedsTheToken_AndShowsOnlyOwnEntries() => WithSignedInPlayer(60, async client =>
+    {
+        using var aliceBet = await PlaceBet(client, "classic", "red", 5);
+        var roundId = (await aliceBet.Content.ReadFromJsonAsync<BetRow>())!.RoundId;
+        var alice = client.DefaultRequestHeaders.Authorization;
+        await SignIn(client, "bob");
+        using var bobBet = await PlaceBet(client, "classic", "black", 2);
+        Assert.Equal(roundId, (await bobBet.Content.ReadFromJsonAsync<BetRow>())!.RoundId);
+
+        client.DefaultRequestHeaders.Authorization = null;
+        using var anonymous = await client.GetAsync($"/api/rounds/{roundId}/receipt");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        client.DefaultRequestHeaders.Authorization = alice;
+        var receipt = await client.GetFromJsonAsync<ReceiptRow>($"/api/rounds/{roundId}/receipt");
+        Assert.Equal([new("player-alice", roundId, 5)], receipt!.Bets);
+        Assert.Equal([new("player-alice", "stake", -5)], receipt.LedgerEntries);
+    });
+
+    private static async Task SignIn(HttpClient client, string username)
+    {
+        using var login = await client.PostAsJsonAsync("/api/auth/login", new { username, password = "password" });
+        var session = await login.Content.ReadFromJsonAsync<SessionRow>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.Token);
+    }
+
     private static async Task AssertRejected(
         HttpClient client,
         string table,
@@ -197,11 +224,7 @@ public sealed class ServiceIntegrationTests
                     });
                 });
             var client = game.CreateClient();
-            using var login = await client.PostAsJsonAsync(
-                "/api/auth/login",
-                new { username = "alice", password = "password" });
-            var session = await login.Content.ReadFromJsonAsync<SessionRow>();
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.Token);
+            await SignIn(client, "alice");
             await test(client);
         }
         finally
@@ -247,6 +270,9 @@ public sealed class ServiceIntegrationTests
 
     private sealed record LeaderboardRow(string? PlayerId, string PlayerName, int Score);
     private sealed record IdentityRow(string PlayerId, string PlayerName);
+    private sealed record BetRow(string PlayerId, string RoundId, int Stake);
+    private sealed record LedgerRow(string PlayerId, string Type, int Amount);
+    private sealed record ReceiptRow(BetRow[] Bets, LedgerRow[] LedgerEntries);
     private sealed record SessionRow(string Token);
     private sealed record ErrorRow(string Code, string Error);
     private sealed record WalletBalance(int Balance);

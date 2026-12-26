@@ -13,6 +13,7 @@ let revealedNumber = null;
 let spinningSeconds = 8;
 let wheelNumber = null;
 let lobbyHtml = null;
+let lobbyRounds = null;
 const phases = ["place-bets", "last-bets", "rien-ne-va-plus", "spinning", "result", "settled"];
 const phaseLabel = status => phases.includes(status) ? t(`phase.${status}`) : status;
 const $ = id => document.getElementById(id);
@@ -57,7 +58,7 @@ const resultCell = number =>
 const receiptIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>`;
 const receiptCell = roundId => demo
   ? ""
-  : `<td><a class="receipt" href="/api/rounds/${esc(roundId)}/receipt" target="_blank" aria-label="${esc(t("column.receipt"))}">${receiptIcon}</a></td>`;
+  : `<td><button type="button" class="receipt" data-receipt="${esc(roundId)}" aria-label="${esc(t("column.receipt"))}">${receiptIcon}</button></td>`;
 const wheelOrder = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
 const pocketSpan = 360 / wheelOrder.length;
 const rotorTurns = 3;
@@ -486,6 +487,13 @@ async function refreshMe() {
 async function loadLobby() {
   try {
     const tables = await json("/api/tables");
+    // A new result or a new round at any table can settle a bet.
+    const rounds = tables.map(({ roundId, status }) => `${roundId} ${status === "result"}`).join();
+    if (token && lobbyRounds !== null && rounds !== lobbyRounds) {
+      loadHistory();
+    }
+    lobbyRounds = rounds;
+
     const ghosts = phaseGhosts();
     const html = tables.map(table =>
       `<article class="card${table.tableId === currentTable ? " selected" : ""}"><div class="heading"><h3>${esc(tableName(table))}</h3>${helpButton(table.tableId)}</div><p class="card-phase"><span>${esc(t("lobby.phase", { phase: phaseLabel(table.status), count: table.openBetCount }))}</span>${ghosts}</p><p>${esc(t("lobby.last", { number: table.lastWinningNumber ?? "—" }))}</p><button data-table="${table.tableId}">${esc(t("lobby.join"))}</button></article>`
@@ -554,9 +562,6 @@ async function loadTable() {
       : esc(t("log.no-result"));
     await loadLobby();
     await loadLeaderboard();
-    if (demo && token) {
-      await loadHistory();
-    }
   } catch (error) {
     showNotice(error.message);
   }
@@ -595,23 +600,56 @@ const helpLabel = area => t("help.label", { area: t(`help.title.${area}`) });
 const helpButton = area => hasText(helpKey(area))
   ? `<button type="button" class="help" data-help="${esc(area)}" aria-label="${esc(helpLabel(area))}">?</button>`
   : "";
-const helpDialog = document.createElement("dialog");
-helpDialog.className = "help-dialog";
-helpDialog.setAttribute("aria-labelledby", "help-title");
-helpDialog.innerHTML = `<div><h2 id="help-title"></h2><div id="help-text"></div><button type="button" id="help-close"></button></div>`;
-document.body.append(helpDialog);
-let helpArea = null;
+const dialog = document.createElement("dialog");
+dialog.className = "info-dialog";
+dialog.setAttribute("aria-labelledby", "dialog-title");
+dialog.innerHTML = `<div><h2 id="dialog-title"></h2><div id="dialog-content"></div><button type="button" id="dialog-close"></button></div>`;
+document.body.append(dialog);
+let dialogOpener = null;
+
+// The page may draw the opener again while the dialog is open, so it is kept as a selector.
+function openDialog(title, opener) {
+  dialogOpener = opener;
+  $("dialog-title").textContent = title;
+  $("dialog-close").textContent = t("dialog.close");
+  dialog.showModal();
+}
 
 function openHelp(area) {
-  helpArea = area;
-  $("help-title").textContent = t(`help.title.${area}`);
-  $("help-text").replaceChildren(...t(helpKey(area)).split("\n").map(text => {
+  $("dialog-content").replaceChildren(...t(helpKey(area)).split("\n").map(text => {
     const paragraph = document.createElement("p");
     paragraph.textContent = text;
     return paragraph;
   }));
-  $("help-close").textContent = t("help.close");
-  helpDialog.showModal();
+  openDialog(t(`help.title.${area}`), `[data-help="${area}"]`);
+}
+
+const ledgerLabel = type => hasText(`ledger.${type}`) ? t(`ledger.${type}`) : type;
+const dateTime = value => value ? new Date(value).toLocaleString(language) : "—";
+
+// The route needs the token, so a plain link cannot open the receipt.
+async function openReceipt(roundId) {
+  try {
+    const receipt = await json(`/api/rounds/${encodeURIComponent(roundId)}/receipt`);
+    const facts = [
+      ["column.table", tableName({ tableId: receipt.tableId, name: receipt.tableId })],
+      ["receipt.round", receipt.roundId],
+      ["receipt.opened", dateTime(receipt.openedAt)],
+      ["receipt.closed", dateTime(receipt.closedAt)],
+      ["receipt.number", receipt.winningNumber ?? "—"],
+      ["receipt.rules", receipt.rulesVersion]
+    ];
+    $("dialog-content").innerHTML = `<dl class="facts">${facts.map(([key, value]) =>
+      `<dt>${esc(t(key))}</dt><dd>${esc(value)}</dd>`
+    ).join("")}</dl><h3>${esc(t("receipt.bets"))}</h3><table class="log-table"><thead><tr><th>${esc(t("receipt.accepted"))}</th><th class="bet">${esc(t("column.bet"))}</th><th class="num">${esc(t("column.stake"))}</th><th class="num">${esc(t("column.score"))}</th></tr></thead><tbody>${receipt.bets.map(bet =>
+      `<tr><td>${esc(dateTime(bet.acceptedAt))}</td>${betCell(bet.bet)}<td class="num">${esc(bet.stake)}</td>${scoreCell(bet.scoreDelta ?? "—")}</tr>`
+    ).join("")}</tbody></table><h3>${esc(t("receipt.ledger"))}</h3><table class="log-table"><thead><tr><th>${esc(t("receipt.time"))}</th><th>${esc(t("receipt.type"))}</th><th class="num">${esc(t("receipt.amount"))}</th></tr></thead><tbody>${receipt.ledgerEntries.map(entry =>
+      `<tr><td>${esc(dateTime(entry.createdAt))}</td><td>${esc(ledgerLabel(entry.type))}</td>${scoreCell(entry.amount)}</tr>`
+    ).join("")}</tbody></table>`;
+    openDialog(t("receipt.title"), `[data-receipt="${CSS.escape(roundId)}"]`);
+  } catch (error) {
+    showNotice(error.message);
+  }
 }
 
 document.addEventListener("click", event => {
@@ -619,17 +657,21 @@ document.addEventListener("click", event => {
   if (button) {
     openHelp(button.dataset.help);
   }
-});
-$("help-close").addEventListener("click", () => helpDialog.close());
-// The inner element covers the whole dialog, so a click on the dialog itself is outside.
-helpDialog.addEventListener("click", event => {
-  if (event.target === helpDialog) {
-    helpDialog.close();
+
+  const receipt = event.target.closest("[data-receipt]");
+  if (receipt) {
+    openReceipt(receipt.dataset.receipt);
   }
 });
-// The lobby may have been drawn again in the meantime, so look the button up by its area.
-helpDialog.addEventListener("close", () => {
-  document.querySelector(`[data-help="${helpArea}"]`)?.focus();
+$("dialog-close").addEventListener("click", () => dialog.close());
+// The inner element covers the whole dialog, so a click on the dialog itself is outside.
+dialog.addEventListener("click", event => {
+  if (event.target === dialog) {
+    dialog.close();
+  }
+});
+dialog.addEventListener("close", () => {
+  document.querySelector(dialogOpener)?.focus();
 });
 
 function renderHelpLabels() {

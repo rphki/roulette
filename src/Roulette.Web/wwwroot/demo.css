@@ -7,6 +7,7 @@
   header { flex-wrap: wrap; }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .table-pane { order: -1; width: 100%; align-items: center; }
+  .wheel { width: min(14rem, 30vh); }
   /* Grid and bet column together are .834 of this height wide, so it also depends on the width. */
   .felt-row { --felt-h: min(30rem, 58vh, 105vw); }
   .rail, .side, .log { width: 100%; height: auto; max-height: none; }
