@@ -7,10 +7,17 @@ body {
   overflow: hidden;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
+  /* As wide as the three columns together. */
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
   gap: .35rem;
   padding: .4rem .5rem;
 }
 header, .row { display: flex; align-items: center; gap: .5rem; }
+/* The header takes the width of the columns and does not add to it. */
+body > header, .status { width: 0; min-width: 100%; }
+header > :not(p) { flex: 0 0 auto; }
+header button { white-space: nowrap; }
 header h1, h2, h3, p { margin: 0; }
 header h1 { font-size: 1.15rem; }
 #login, #logout { margin-left: auto; }
@@ -73,7 +80,7 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 }
 .help:hover { background: #28513d; }
 .card .help { margin-top: 0; padding: 0; }
-.help-dialog {
+.info-dialog {
   width: min(28rem, calc(100vw - 2rem));
   padding: 0;
   border: 1px solid #4b8265;
@@ -82,11 +89,15 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   color: inherit;
   line-height: 1.5;
 }
-.help-dialog > div { display: grid; gap: .7rem; padding: 1rem 1.1rem; }
-.help-dialog h2 { font-size: 1.15rem; }
-#help-text { display: grid; gap: .6rem; }
-#help-close { justify-self: end; }
-.help-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.info-dialog > div { display: grid; gap: .7rem; padding: 1rem 1.1rem; }
+.info-dialog h2 { font-size: 1.15rem; }
+#dialog-content { display: grid; gap: .6rem; }
+#dialog-close { justify-self: end; }
+.info-dialog h3 { font-size: .95rem; margin-top: .3rem; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .15rem .8rem; margin: 0; font-size: .9rem; }
+.facts dt { opacity: .8; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.info-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .cards { display: flex; flex-direction: column; gap: .3rem; }
 .card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; margin-top: 4px; }
 .card h3, .card p { margin: 0; }
@@ -105,7 +116,11 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   flex-direction: column;
   padding: .4rem;
   background: #0c6a3c;
-  overflow: hidden;
+  overflow: auto;
+  /* What is left of the window below the page header, table name and phase line. The wheel
+     gives up height first, then the numbers. In a very low window the pane scrolls. */
+  --stage-h: calc(100vh - 8.8rem);
+  --wheel-h: clamp(9rem, calc(var(--stage-h) - 30rem), 14rem);
 }
 #table-prompt {
   position: absolute;
@@ -170,14 +185,14 @@ label:has(input:disabled) { opacity: .45; cursor: default; }
   max-width: 100%;
 }
 .wheel {
-  width: min(14rem, 30vh);
+  width: var(--wheel-h);
   aspect-ratio: 1;
   flex: 0 0 auto;
 }
 .wheel svg { display: block; width: 100%; height: 100%; }
 .wheel path.landed { stroke: #ffe08a; stroke-width: 1.15; }
 .felt-row {
-  --felt-h: min(30rem, 58vh);
+  --felt-h: clamp(24.5rem, calc(var(--stage-h) - var(--wheel-h)), 30rem);
   width: max-content;
   max-width: 100%;
   height: var(--felt-h);
@@ -388,5 +403,5 @@ html[lang="de"] .pill:not(.pill-num)::before { content: "ungerade"; }
 .winning.red { background: #8d2929; }
 .winning.black { background: #111; }
 .winning.zero { background: #1fa85a; }
-.receipt { display: inline-flex; color: #ffd86a; }
+.receipt { display: inline-flex; padding: 0; border: 0; background: transparent; color: #ffd86a; }
 .receipt svg { width: 1.15rem; height: 1.15rem; }

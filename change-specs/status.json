@@ -150,5 +150,13 @@
   "FIX-05": {
     "approved": true,
     "done": true
+  },
+  "FIX-07": {
+    "approved": true,
+    "done": true
+  },
+  "CS-34": {
+    "approved": true,
+    "done": true
   }
 }
