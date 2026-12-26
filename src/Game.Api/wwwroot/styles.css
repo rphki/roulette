@@ -190,19 +190,57 @@ label:has(input:disabled) { opacity: .45; cursor: default; }
 }
 .number-grid label.zero { grid-column: 1 / -1; background: #1fa85a; }
 .number-grid label.red, .outside label.red { background: #8d2929; }
-.number-grid input, .outside input[type="radio"] {
+.number-grid input, .outside input, .piles input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 .number-grid label:has(input:checked),
 .outside label:has(input:checked) { outline: 2px solid #ffe08a; }
+.number-grid label:has(input:focus-visible),
+.outside label:has(input:focus-visible),
+.piles label:has(input:focus-visible) { outline: 3px solid #fff; }
 .outside { display: flex; flex-direction: column; gap: .15rem; }
 /* The size follows the column, so "Ungerade" fits on a phone too. */
 .outside label { min-height: 2.1rem; background: #145c38; font-size: min(1rem, calc(var(--felt-h) * .034)); }
 .outside label.black { background: #111; }
 .actions { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
-.actions input { width: 100%; }
+.piles { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: .5rem 0 .15rem; }
+.piles label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: .1rem 0;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: .4rem;
+  background: #0a5530;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.piles label:has(input:checked) { outline: 2px solid #ffe08a; background: #084526; }
+.piles svg { display: block; width: 100%; max-width: 2.9rem; }
+.field-coin {
+  position: absolute;
+  top: -.3rem;
+  right: -.2rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid #8a5f12;
+  border-radius: 50%;
+  background: #f6cc5c;
+  color: #412402;
+  font-size: .75rem;
+  line-height: 1;
+}
+.field-coin[hidden] { display: none; }
+/* Room for two lines, so the column does not jump when the text changes. */
+#place-bet { min-height: 2.9rem; padding: .3rem .15rem; font-size: .8rem; line-height: 1.25; }
+#bet-win { text-align: center; font-size: .8rem; }
 .side {
   min-height: 0;
   height: 100%;

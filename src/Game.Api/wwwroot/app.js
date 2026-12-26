@@ -262,6 +262,63 @@ for (let n = 0; n <= 36; n++) {
   $("number-grid").append(label);
 }
 
+// Points won per point staked, as in BettingRules.Payout.
+const numberPayout = 35;
+const outsidePayout = 1;
+// Coins per stack: left, right, front.
+const piles = [
+  { stake: 1, stacks: [0, 0, 1] },
+  { stake: 2, stacks: [0, 0, 2] },
+  { stake: 5, stacks: [3, 2, 0] },
+  { stake: 10, stacks: [3, 2, 5] }
+];
+const stackFeet = [[13, 34], [33, 34], [23, 36]];
+const stackShifts = [0, 1, -.8, .6, -.4];
+
+function coinDrawing(x, y) {
+  return `<path d="M${x - 9} ${y}v4a9 4 0 0 0 18 0v-4z" fill="#b9811f" stroke="#6b4508" stroke-width=".8"/>`
+    + `<ellipse cx="${x}" cy="${y}" rx="9" ry="4" fill="#f6cc5c" stroke="#6b4508" stroke-width=".8"/>`
+    + `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="2.2" fill="none" stroke="#b9811f" stroke-width=".8"/>`;
+}
+
+function pileDrawing(stacks) {
+  const coins = stacks.flatMap((count, index) => {
+    const [x, y] = stackFeet[index];
+    return stackShifts.slice(0, count).map((shift, level) => coinDrawing(x + shift, y - level * 4.6));
+  });
+  // A single stack is drawn closer.
+  const view = stacks[0] ? "0 10 46 32" : "8 20 30 21";
+  return `<svg viewBox="${view}" aria-hidden="true">${coins.join("")}</svg>`;
+}
+
+$("piles").innerHTML = piles.map(({ stake, stacks }, index) =>
+  `<label><input type="radio" name="stake" value="${stake}"${index === 0 ? " checked" : ""}>${pileDrawing(stacks)}<span aria-hidden="true">${stake}</span></label>`
+).join("");
+
+// Shows the selected stake on the selected field. It is not a placed bet.
+const fieldCoin = document.createElement("span");
+fieldCoin.className = "field-coin";
+fieldCoin.setAttribute("aria-hidden", "true");
+
+function renderBetChoice() {
+  const field = document.querySelector("[name=bet]:checked");
+  const stake = Number(document.querySelector("[name=stake]:checked").value);
+  const value = betValue(field.value);
+  const outside = hasText(`field.${value}`);
+  $("place-bet").textContent = t("bet.submit", { stake, field: outside ? t(`field.${value}`) : value });
+  $("bet-win").textContent = t("bet.win", { points: stake * (outside ? outsidePayout : numberPayout) });
+  fieldCoin.textContent = stake;
+  field.closest("label").append(fieldCoin);
+  document.querySelectorAll("[name=stake]").forEach(input => {
+    const count = Number(input.value);
+    input.setAttribute("aria-label", count === 1 ? t("bet.coin") : t("bet.coins", { count }));
+  });
+}
+
+document.querySelectorAll("[name=bet], [name=stake]").forEach(input => {
+  input.addEventListener("change", renderBetChoice);
+});
+
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   showStatus(t("login.signing-in"));
@@ -339,18 +396,19 @@ function renderPhase() {
     .forEach(control => {
       control.disabled = locked;
     });
+  fieldCoin.hidden = locked || $("bet-form").hidden;
 }
 
 $("bet-form").addEventListener("submit", async event => {
   event.preventDefault();
   try {
-    const bet = new FormData(event.target).get("bet");
+    const choice = new FormData(event.target);
     await json(`/api/tables/${currentTable}/bets`, {
       method: "POST",
       body: JSON.stringify({
         clientRequestId: crypto.randomUUID(),
-        bet,
-        stake: Number($("stake").value)
+        bet: choice.get("bet"),
+        stake: Number(choice.get("stake"))
       })
     });
     showNotice(t("bet.accepted"));
@@ -527,6 +585,7 @@ function renderLegend() {
 
 function refreshAll() {
   renderLegend();
+  renderBetChoice();
   refreshMe();
   loadLobby();
   loadLeaderboard();

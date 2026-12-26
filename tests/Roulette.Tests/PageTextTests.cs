@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Game.Api.Betting;
 
 namespace Roulette.Tests;
 
@@ -58,6 +59,15 @@ public sealed partial class PageTextTests
             var text = match.Groups["text"].Value.Replace("{DemoGame.MaxNameLength}", "20", StringComparison.Ordinal);
             Assert.Equal(text, english[$"error.{match.Groups["code"].Value}"]);
         }
+    }
+
+    [Fact]
+    public void PossibleWinOnThePage_MatchesTheRules()
+    {
+        var script = File.ReadAllText(Path.Combine(Source, "Game.Api/wwwroot/app.js"));
+
+        Assert.Contains($"const numberPayout = {BettingRules.Payout("number:17", 1)};", script);
+        Assert.Contains($"const outsidePayout = {BettingRules.Payout("red", 1)};", script);
     }
 
     private static (Dictionary<string, string> English, Dictionary<string, string> German) Languages()

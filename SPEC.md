@@ -26,7 +26,8 @@ second part, “Where it started”, is the small first version that the tickets
 
 The lobby contains `classic` and `vip` tables. A spectator can see table state,
 NPC bets, and results. An authenticated player can place even, odd, red, black,
-or single-number bets with stakes from 1 to 10. Zero loses outside bets; a
+or single-number bets with stakes from 1 to 10. The page offers stakes of 1, 2, 5 and
+10 as piles of coins; several bets per round are allowed. Zero loses outside bets; a
 number win has a 35-point score profit and a total wallet credit of 36 times
 stake.
 

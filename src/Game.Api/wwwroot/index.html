@@ -67,8 +67,9 @@
                 <label class="black"><input type="radio" name="bet" form="bet-form" value="black"><span data-text="field.black"></span></label>
               </div>
               <form id="bet-form" class="actions">
-                <label><span data-text="bet.stake"></span> <input id="stake" type="number" min="1" max="10" value="1"></label>
-                <button data-text="bet.submit"></button>
+                <div id="piles" class="piles" role="radiogroup" data-text-label="bet.stake"></div>
+                <button id="place-bet"></button>
+                <p id="bet-win"></p>
               </form>
             </div>
           </div>
