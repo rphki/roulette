@@ -14,6 +14,11 @@ header, .row { display: flex; align-items: center; gap: .5rem; }
 header h1, h2, h3, p { margin: 0; }
 header h1 { font-size: 1.15rem; }
 #login, #logout { margin-left: auto; }
+.language { display: flex; }
+.language button { background: transparent; color: inherit; font-size: .8rem; }
+.language button:first-child { border-radius: .35rem 0 0 .35rem; }
+.language button:last-child { border-radius: 0 .35rem .35rem 0; border-left: 0; }
+.language button[aria-pressed="true"] { background: #28513d; }
 #login-form { display: flex; gap: .35rem; }
 button, input { border: 1px solid #4b8265; border-radius: .35rem; padding: .3rem .45rem; }
 button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700; }
@@ -50,7 +55,38 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 .player h3 { font-size: .85rem; margin: .55rem 0 .3rem; }
 #open-bets td.placeholder { text-align: center; }
 .player #topup { margin-top: .35rem; }
-.rail h2, .side h2 { font-size: .95rem; margin-bottom: .3rem; }
+.rail h2, .side h2 { font-size: .95rem; }
+.heading { display: flex; align-items: center; gap: .4rem; }
+.rail h2, .side h2 { margin-bottom: 0; }
+.rail .heading, .side .heading { margin-bottom: .3rem; }
+.card .heading { margin-bottom: 0; }
+.help {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffd86a;
+  font-size: .8rem;
+  line-height: 1;
+}
+.help:hover { background: #28513d; }
+.card .help { margin-top: 0; padding: 0; }
+.help-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid #4b8265;
+  border-radius: .6rem;
+  background: #102c20;
+  color: inherit;
+  line-height: 1.5;
+}
+.help-dialog > div { display: grid; gap: .7rem; padding: 1rem 1.1rem; }
+.help-dialog h2 { font-size: 1.15rem; }
+#help-text { display: grid; gap: .6rem; }
+#help-close { justify-self: end; }
+.help-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .cards { display: flex; flex-direction: column; gap: .3rem; }
 .card { background: #183c2b; padding: .3rem .4rem; border-radius: .4rem; margin-top: 4px; }
 .card h3, .card p { margin: 0; }
@@ -95,7 +131,6 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
   width: 0;
   min-width: 100%;
 }
-#table-view .row { justify-content: space-between; }
 .phase-line {
   display: flex;
   align-items: center;
@@ -185,18 +220,57 @@ label:has(input:disabled) { opacity: .45; cursor: default; }
 }
 .number-grid label.zero { grid-column: 1 / -1; background: #1fa85a; }
 .number-grid label.red, .outside label.red { background: #8d2929; }
-.number-grid input, .outside input[type="radio"] {
+.number-grid input, .outside input, .piles input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 .number-grid label:has(input:checked),
 .outside label:has(input:checked) { outline: 2px solid #ffe08a; }
+.number-grid label:has(input:focus-visible),
+.outside label:has(input:focus-visible),
+.piles label:has(input:focus-visible) { outline: 3px solid #fff; }
 .outside { display: flex; flex-direction: column; gap: .15rem; }
-.outside label { min-height: 2.1rem; background: #145c38; }
+/* The size follows the column, so "Ungerade" fits on a phone too. */
+.outside label { min-height: 2.1rem; background: #145c38; font-size: min(1rem, calc(var(--felt-h) * .034)); }
 .outside label.black { background: #111; }
 .actions { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
-.actions input { width: 100%; }
+.piles { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: .5rem 0 .15rem; }
+.piles label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: .1rem 0;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: .4rem;
+  background: #0a5530;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.piles label:has(input:checked) { outline: 2px solid #ffe08a; background: #084526; }
+.piles svg { display: block; width: 100%; max-width: 2.9rem; }
+.field-coin {
+  position: absolute;
+  top: -.3rem;
+  right: -.2rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid #8a5f12;
+  border-radius: 50%;
+  background: #f6cc5c;
+  color: #412402;
+  font-size: .75rem;
+  line-height: 1;
+}
+.field-coin[hidden] { display: none; }
+/* Room for two lines, so the column does not jump when the text changes. */
+#place-bet { min-height: 2.9rem; padding: .3rem .15rem; font-size: .8rem; line-height: 1.25; }
+#bet-win { text-align: center; font-size: .8rem; }
 .side {
   min-height: 0;
   height: 100%;
@@ -281,6 +355,7 @@ a { color: #ffd86a; }
   visibility: hidden;
   grid-area: 1 / 1;
 }
+html[lang="de"] .pill:not(.pill-num)::before { content: "ungerade"; }
 .pill > span {
   position: absolute;
   inset: 0;
@@ -296,6 +371,8 @@ a { color: #ffd86a; }
 .pill.plain { background: transparent; border-color: rgba(255, 255, 255, .55); }
 .log-table td:has(.receipt) { text-align: center; }
 .log-table td.neg { color: #ff8d8d; }
+.npc { cursor: help; margin-right: .15rem; }
+#npc-legend { display: grid; gap: .1rem; margin-top: .4rem; font-size: .75rem; opacity: .85; }
 .last-block { width: max-content; max-width: 100%; }
 .last-block .log-table, .winning { width: 100%; }
 .winning {
