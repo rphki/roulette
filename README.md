@@ -8,6 +8,8 @@ The app is a roulette game with play money. You log in, place bets at a shared t
 
 **[Watch or play the demo in your browser](https://rphki.github.io/roulette/)**, without installing anything. The demo shows the game, not the microservices: the same rules run as WebAssembly in one browser tab.
 
+[![The game in the browser demo: lobby and leaderboard on the left, wheel and betting table in the middle, bets and results on the right](docs/game.png)](https://rphki.github.io/roulette/)
+
 It is one half of a pair:
 
 | Repo | What it is | What you can explore |
