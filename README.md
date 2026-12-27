@@ -6,9 +6,9 @@ Tutorials often stop at a single project. Real systems have several services tha
 
 The app is a roulette game with play money. You log in, place bets at a shared table and see the wheel, your balance and a leaderboard. Computer players can join.
 
-**[Watch or play the demo in your browser](https://rphki.github.io/roulette/)**, without installing anything. The demo shows the game, not the microservices: the same rules run as WebAssembly in one browser tab.
+**[Watch or play the demo in your browser](https://roulette.rphki.com/)**, without installing anything. The demo shows the game, not the microservices: the same rules run as WebAssembly in one browser tab.
 
-[![The game in the browser demo: lobby and leaderboard on the left, wheel and betting table in the middle, bets and results on the right](docs/game.png)](https://rphki.github.io/roulette/)
+[![The game in the browser demo: lobby and leaderboard on the left, wheel and betting table in the middle, bets and results on the right](docs/game.png)](https://roulette.rphki.com/)
 
 It is one half of a pair:
 
@@ -84,7 +84,7 @@ Stop each process with `Ctrl+C`.
 
 ## The browser demo
 
-The [demo](https://rphki.github.io/roulette/) needs no server. Every visitor has their own table with computer players, enters a name instead of a login, and starts again after a reload. [`src/Roulette.Demo`](src/Roulette.Demo) holds the game in memory, [`src/Roulette.Web`](src/Roulette.Web) brings it to the browser.
+The [demo](https://roulette.rphki.com/) needs no server. Every visitor has their own table with computer players, enters a name instead of a login, and starts again after a reload. [`src/Roulette.Demo`](src/Roulette.Demo) holds the game in memory, [`src/Roulette.Web`](src/Roulette.Web) brings it to the browser.
 
 Build it with the .NET 10 SDK:
 
