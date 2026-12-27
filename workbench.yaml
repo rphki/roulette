@@ -1,0 +1,52 @@
+# How the maintainer's project dashboard shows this repository: IDE, start command, port, links.
+# This is not the roulette-workbench. The app does not use this file. Nothing secret belongs here.
+
+ide: rider
+projects:
+  # The game with its four services. It also uses ports 5102 to 5104.
+  - name: Roulette
+    page: roulette
+    command: ./start.sh
+    port: 5101
+  # The browser demo. Tools see README.md.
+  - name: Roulette Web
+    page: roulette
+    web: true
+    command: dotnet publish src/Roulette.Web -c Release -o publish && python3 -m http.server 5105 --bind 127.0.0.1 -d publish/wwwroot
+    port: 5105
+    online: https://roulette.rphki.com
+
+needs:
+  - name: .NET 10
+    why: Roulette
+    check: dotnet --list-sdks | grep -q '^10\.'
+    install:
+      mac: brew install dotnet@10
+      windows: winget install Microsoft.DotNet.SDK.10
+      linux: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
+  - name: Python 3
+    why: Roulette Web
+    check: python3 --version
+    install:
+      mac: brew install python
+      windows: https://www.python.org/downloads/
+      linux: https://www.python.org/downloads/
+  # For ci/check.sh only.
+  - name: jq
+    optional: true
+    check: jq --version
+    install:
+      mac: brew install jq
+      windows: winget install jqlang.jq
+      linux: https://jqlang.org/download/
+  - name: Semgrep
+    optional: true
+    check: command -v semgrep
+    install:
+      mac: brew install semgrep
+      windows: https://semgrep.dev/docs/getting-started/quickstart
+      linux: https://semgrep.dev/docs/getting-started/quickstart
+  - name: Claude Code
+    optional: true
+    check: command -v claude
+    install: https://code.claude.com/docs/en/setup

@@ -63,7 +63,7 @@ You need Git and the .NET 10 SDK. SQLite comes with the NuGet packages.
 
 Check it in this folder: `dotnet --version` must print a 10.0 version.
 
-Start the four services, each in its own terminal, or use “Start all” in the Workbench:
+Start the four services with `./start.sh` and stop them with `Ctrl+C`. On Windows, run it in Git Bash. You can also use “Start all” in the Workbench, or start each service in its own terminal:
 
 ```text
 dotnet run --project src/Leaderboard.Api --no-launch-profile -- --urls http://localhost:5102
