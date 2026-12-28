@@ -617,6 +617,7 @@ function openDialog(title, opener) {
 }
 
 // The help is a tooltip at the question mark. It shows as long as the mouse or the focus is there.
+// The demo also has one at the form for the name.
 const tip = document.createElement("div");
 tip.id = "tip";
 tip.className = "tip";
@@ -625,8 +626,8 @@ tip.popover = "manual";
 document.body.append(tip);
 let tipArea = null;
 
-function openHelp(button) {
-  const area = button.dataset.help;
+function openHelp(target) {
+  const area = target.dataset.help;
   if (tipArea === area) {
     return;
   }
@@ -640,11 +641,14 @@ function openHelp(button) {
     paragraph.textContent = text;
     return paragraph;
   }));
-  button.setAttribute("aria-describedby", tip.id);
+  (target.querySelector("input") ?? target).setAttribute("aria-describedby", tip.id);
   tip.showPopover();
+  placeHelp(target);
+}
 
+function placeHelp(target) {
   const gap = 8;
-  const box = button.getBoundingClientRect();
+  const box = target.getBoundingClientRect();
   const clamp = (value, size, space) => Math.max(gap, Math.min(value, space - size - gap));
   const below = box.top + box.bottom < innerHeight;
   tip.style.left = `${clamp((box.left + box.right - tip.offsetWidth) / 2, tip.offsetWidth, document.documentElement.clientWidth)}px`;
@@ -656,10 +660,13 @@ function closeHelp() {
     return;
   }
 
-  document.querySelector(`[data-help="${tipArea}"]`)?.removeAttribute("aria-describedby");
+  document.querySelector(`[aria-describedby="${tip.id}"]`)?.removeAttribute("aria-describedby");
   tipArea = null;
   tip.hidePopover();
 }
+
+// While someone types the name, its help stays, wherever the mouse is.
+const typing = () => document.activeElement?.closest("form[data-help]");
 
 // On the document, because the page draws some question marks again and again.
 document.addEventListener("pointerover", event => {
@@ -667,26 +674,33 @@ document.addEventListener("pointerover", event => {
     return;
   }
 
-  const button = event.target.closest("[data-help]");
-  if (button) {
-    openHelp(button);
+  const target = event.target.closest("[data-help]") ?? typing();
+  if (target) {
+    openHelp(target);
   } else {
     closeHelp();
   }
 });
 document.documentElement.addEventListener("pointerleave", event => {
-  if (event.pointerType !== "touch") {
+  if (event.pointerType !== "touch" && !typing()) {
     closeHelp();
   }
 });
 document.addEventListener("focusin", event => {
-  const button = event.target.closest("[data-help]");
-  if (button?.matches(":focus-visible")) {
-    openHelp(button);
+  const target = event.target.closest("[data-help]");
+  if (target && event.target.matches(":focus-visible")) {
+    openHelp(target);
   }
 });
 document.addEventListener("focusout", closeHelp);
-document.addEventListener("scroll", closeHelp, true);
+document.addEventListener("scroll", () => {
+  const form = typing();
+  if (form && tipArea === form.dataset.help) {
+    placeHelp(form); // the keyboard of a phone scrolls the page
+  } else {
+    closeHelp();
+  }
+}, true);
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     closeHelp();
@@ -723,9 +737,9 @@ async function openReceipt(roundId) {
 
 document.addEventListener("click", event => {
   // Touch screens have no mouse to hover: a tap opens the help, the next one closes it.
-  const button = event.target.closest("[data-help]");
-  if (button && !(event.pointerType === "touch" && tipArea === button.dataset.help)) {
-    openHelp(button);
+  const target = event.target.closest("[data-help]");
+  if (target && (target === typing() || !(event.pointerType === "touch" && tipArea === target.dataset.help))) {
+    openHelp(target);
   } else {
     closeHelp();
   }
@@ -747,7 +761,7 @@ dialog.addEventListener("close", () => {
 });
 
 function renderHelpLabels() {
-  document.querySelectorAll("[data-help]").forEach(button => {
+  document.querySelectorAll("button[data-help]").forEach(button => {
     button.setAttribute("aria-label", helpLabel(button.dataset.help));
   });
 }
