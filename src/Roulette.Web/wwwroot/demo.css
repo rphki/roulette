@@ -1,6 +1,15 @@
 /* Only what the demo page adds to styles.css. */
 .demo-note { font-size: .8rem; opacity: .85; }
 
+/* Until the visitor plays, name and button softly ask for it. Not while typing the name. */
+#login-form:not(:focus-within) :is(input, button) { animation: invite 1.4s ease-in-out infinite alternate; }
+#login-form:not(:focus-within) button { animation-name: invite, invite-button; }
+@keyframes invite { to { border-color: #ffe9a8; box-shadow: 0 0 .55rem rgba(255, 216, 106, .55); } }
+@keyframes invite-button { to { background-color: #ffe394; } }
+@media (prefers-reduced-motion: reduce) {
+  #login-form:not(:focus-within) :is(input, button) { animation: none; border-color: #ffd86a; }
+}
+
 /* On a narrow screen the three columns stack and the page scrolls. The table comes first. */
 @media (max-width: 60rem) {
   body { height: auto; min-height: 100vh; overflow: auto; grid-template-columns: minmax(0, 1fr); }

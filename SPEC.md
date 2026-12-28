@@ -53,7 +53,8 @@ without the services above. The page opens at Classic, where Clara, Carl,
 Bruno and Bella bet in every round. Cora and Boris play at VIP. A computer player without enough points gets a 50-point top-up.
 
 A visitor watches, or enters a name of 1 to 20 characters and plays with 100
-points. There is no password. The browser remembers the name. `Change name` keeps
+points. There is no password. Until then the name field and `Play` softly get lighter and
+darker. The browser remembers the name. `Change name` keeps
 balance, bets, score and history. A reload starts a new game. Rules, stakes,
 phases and top-ups are the same as in the current system. There are no receipts,
 ledger or monitoring.
