@@ -27,6 +27,16 @@
   #history { max-height: 20rem; }
 }
 
+/* On a phone the header has two rows: the form for the name gets the second one. */
+@media (max-width: 40rem) {
+  .language { margin-left: auto; }
+  #login, #logout { order: 1; flex: 1 0 100%; min-width: 0; }
+  #logout { background: transparent; color: inherit; }
+  #login-form input { flex: 1; min-width: 0; }
+  /* An iPhone zooms into fields with smaller text. */
+  #login-form input, #login-form button, #logout { font-size: 1rem; }
+}
+
 .logo, .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .link:hover, .logo:hover span { text-decoration: underline; text-underline-offset: 3px; }
 #about { font-size: .85rem; }
