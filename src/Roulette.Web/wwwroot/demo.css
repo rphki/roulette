@@ -1,6 +1,4 @@
 /* Only what the demo page adds to styles.css. */
-.demo-note { font-size: .8rem; opacity: .85; }
-
 /* Until the visitor plays, name and button blink once a second. The name stops while it is typed. */
 #login-form input:not(:focus), #login-form button { animation: invite 1s infinite; }
 #login-form button { animation-name: invite, invite-button; }
@@ -30,7 +28,6 @@
 }
 
 .logo, .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-header .link { margin-left: .4rem; font-size: .8rem; }
 .link:hover, .logo:hover span { text-decoration: underline; text-underline-offset: 3px; }
 #about { font-size: .85rem; }
 #about a, #about .link { color: #ffd86a; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }

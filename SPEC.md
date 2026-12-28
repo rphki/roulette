@@ -59,7 +59,7 @@ balance, bets, score and history. A reload starts a new game. Rules, stakes,
 phases and top-ups are the same as in the current system. There are no receipts,
 ledger or monitoring.
 
-`Roulette` in the header and `Info` open a dialog with copyright, licence and links to
+`Roulette` in the header opens a dialog with copyright, licence and links to
 the repo, imprint, privacy policy and GitHub issues. `Recommend Roulette` copies a short text with the
 address of the page, or opens the share menu on phones.
 

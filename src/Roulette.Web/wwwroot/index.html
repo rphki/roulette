@@ -21,9 +21,8 @@
 </head>
 <body>
   <header>
-    <h1><button type="button" class="logo" data-about><img src="icon.svg" alt=""><span data-text="page.heading"></span></button></h1>
+    <h1><button type="button" class="logo" data-about data-text-title="about.open"><img src="icon.svg" alt=""><span data-text="page.heading"></span></button></h1>
     <button type="button" class="help" data-help="page">?</button>
-    <p class="demo-note" data-text="demo.note"></p>
     <div id="login">
       <form id="login-form" data-help="login">
         <input id="username" data-text-label="login.name" data-text-placeholder="login.name" maxlength="20" autocomplete="nickname" required>
@@ -31,7 +30,6 @@
       </form>
     </div>
     <button id="logout" data-text="login.change-name" hidden></button>
-    <button type="button" class="link" data-about data-text-label="about.open" data-text="about.link"></button>
     <div class="language" role="group" data-text-label="language.label">
       <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
       <button type="button" data-language="de" lang="de" aria-label="Deutsch">DE</button>
