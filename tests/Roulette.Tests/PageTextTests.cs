@@ -66,12 +66,17 @@ public sealed partial class PageTextTests
     public void HelpButtons_HaveATitleAndAText()
     {
         var keys = Languages().English.Keys;
-        foreach (var file in new[] { "Game.Api/wwwroot/index.html", "Roulette.Web/wwwroot/index.html" })
+        // Only the demo explains the name: there a nickname is enough.
+        foreach (var (file, expected) in new (string, string[])[]
+        {
+            ("Game.Api/wwwroot/index.html", ["page", "lobby", "leaderboard", "account", "table", "log"]),
+            ("Roulette.Web/wwwroot/index.html", ["page", "login", "lobby", "leaderboard", "account", "table", "log"])
+        })
         {
             var areas = HelpArea().Matches(File.ReadAllText(Path.Combine(Source, file)))
                 .Select(match => match.Groups["area"].Value)
                 .ToArray();
-            Assert.Equal(["page", "lobby", "leaderboard", "account", "table", "log"], areas);
+            Assert.Equal(expected, areas);
             foreach (var area in areas.Concat(["classic", "vip"]))
             {
                 Assert.Contains($"help.title.{area}", keys);
