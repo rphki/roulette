@@ -14,6 +14,13 @@
   #login-form input:not(:focus), #login-form button { animation: none; border-color: #fff; box-shadow: 0 0 0 3px #ff9f1c; }
 }
 
+#login[hidden] ~ .language { margin-left: auto; }
+/* The button moves below a long name, so the column does not get wider. */
+.player .heading { flex-wrap: wrap; width: 0; min-width: 100%; }
+.player-title { max-width: calc(100% - 2rem); }
+#player-name { min-width: 0; overflow-wrap: anywhere; }
+#logout { background: transparent; color: inherit; font-size: .8rem; }
+
 /* On a narrow screen the three columns stack and the page scrolls. The table comes first. */
 @media (max-width: 60rem) {
   body { height: auto; min-height: 100vh; overflow: auto; grid-template-columns: minmax(0, 1fr); }
@@ -27,14 +34,13 @@
   #history { max-height: 20rem; }
 }
 
-/* On a phone the header has two rows: the form for the name gets the second one. */
+/* On a phone the header has two rows until the visitor plays: the form for the name gets the second one. */
 @media (max-width: 40rem) {
   .language { margin-left: auto; }
-  #login, #logout { order: 1; flex: 1 0 100%; min-width: 0; }
-  #logout { background: transparent; color: inherit; }
+  #login { order: 1; flex: 1 0 100%; min-width: 0; }
   #login-form input { flex: 1; min-width: 0; }
   /* An iPhone zooms into fields with smaller text. */
-  #login-form input, #login-form button, #logout { font-size: 1rem; }
+  #login-form input, #login-form button { font-size: 1rem; }
 }
 
 .logo, .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
