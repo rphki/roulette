@@ -1,13 +1,19 @@
 /* Only what the demo page adds to styles.css. */
 .demo-note { font-size: .8rem; opacity: .85; }
 
-/* Until the visitor plays, name and button softly ask for it. Not while typing the name. */
-#login-form:not(:focus-within) :is(input, button) { animation: invite 1.4s ease-in-out infinite alternate; }
-#login-form:not(:focus-within) button { animation-name: invite, invite-button; }
-@keyframes invite { to { border-color: #ffe9a8; box-shadow: 0 0 .55rem rgba(255, 216, 106, .55); } }
-@keyframes invite-button { to { background-color: #ffe394; } }
+/* Until the visitor plays, name and button blink once a second. The name stops while it is typed. */
+#login-form input:not(:focus), #login-form button { animation: invite 1s infinite; }
+#login-form button { animation-name: invite, invite-button; }
+@keyframes invite {
+  0%, 45% { border-color: #fff; box-shadow: 0 0 0 3px #ff9f1c, 0 0 1rem 4px rgba(255, 159, 28, .9); }
+  55%, 95% { box-shadow: none; }
+}
+@keyframes invite-button {
+  0%, 45% { background-color: #fff; }
+  55%, 95% { background-color: #e6b94a; }
+}
 @media (prefers-reduced-motion: reduce) {
-  #login-form:not(:focus-within) :is(input, button) { animation: none; border-color: #ffd86a; }
+  #login-form input:not(:focus), #login-form button { animation: none; border-color: #fff; box-shadow: 0 0 0 3px #ff9f1c; }
 }
 
 /* On a narrow screen the three columns stack and the page scrolls. The table comes first. */

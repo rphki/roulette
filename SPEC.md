@@ -39,7 +39,7 @@ Leaderboard scores are reported once per player per settled round as one
 round-level batch.
 
 The page is in English and German. A switch in the header changes the language, and
-the browser remembers it. A question mark at each area shows a short help text next to it, on hover, focus or tap.
+the browser remembers it. A question mark at each area shows a short help text next to it, on hover, focus or tap. In the demo, name and `Play` blink until the visitor plays, and a tooltip there says that a nickname is enough.
 
 Authenticated history and receipt routes expose only the requesting player's
 bets and ledger entries. Structured bet-decision events include request, round,
