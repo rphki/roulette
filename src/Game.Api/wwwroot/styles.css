@@ -20,6 +20,8 @@ header > :not(p) { flex: 0 0 auto; }
 header button { white-space: nowrap; }
 header h1, h2, h3, p { margin: 0; }
 header h1 { font-size: 1.15rem; }
+header h1, .logo { display: flex; align-items: center; gap: .4rem; }
+header h1 img { width: 1.6rem; height: 1.6rem; }
 #login, #logout { margin-left: auto; }
 .language { display: flex; }
 .language button { background: transparent; color: inherit; font-size: .8rem; }
@@ -80,6 +82,26 @@ button { cursor: pointer; background: #e6b94a; color: #171307; font-weight: 700;
 }
 .help:hover { background: #28513d; }
 .card .help { margin-top: 0; padding: 0; }
+.tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 16px));
+  margin: 0;
+  padding: .6rem .8rem .7rem;
+  border: 1px solid #4b8265;
+  border-radius: .6rem;
+  background: #183c2b;
+  color: inherit;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  font-size: .85rem;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: appear .12s ease-out;
+}
+.tip p { margin-top: .35rem; opacity: .9; }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
 .info-dialog {
   width: min(28rem, calc(100vw - 2rem));
   padding: 0;

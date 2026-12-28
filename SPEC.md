@@ -39,7 +39,7 @@ Leaderboard scores are reported once per player per settled round as one
 round-level batch.
 
 The page is in English and German. A switch in the header changes the language, and
-the browser remembers it. A question mark at each area opens a short help text.
+the browser remembers it. A question mark at each area shows a short help text next to it, on hover, focus or tap.
 
 Authenticated history and receipt routes expose only the requesting player's
 bets and ledger entries. Structured bet-decision events include request, round,
@@ -57,6 +57,10 @@ points. There is no password. The browser remembers the name. `Change name` keep
 balance, bets, score and history. A reload starts a new game. Rules, stakes,
 phases and top-ups are the same as in the current system. There are no receipts,
 ledger or monitoring.
+
+`Roulette` in the header and `Info` open a dialog with copyright, licence and links to
+the repo, imprint, privacy policy and GitHub issues. `Recommend Roulette` copies a short text with the
+address of the page, or opens the share menu on phones.
 
 ## Routes
 

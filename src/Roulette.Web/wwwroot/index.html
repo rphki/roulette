@@ -6,12 +6,22 @@
   <title data-text="page.title-demo"></title>
   <!-- wasm-unsafe-eval lets the browser compile WebAssembly. It does not allow eval in JavaScript. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="description" content="Roulette with play money in your browser. Watch or play along.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Roulette">
+  <meta property="og:description" content="Roulette with play money in your browser. Watch or play along.">
+  <!-- Messengers need the full address. -->
+  <meta property="og:image" content="https://roulette.rphki.com/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
   <header>
-    <h1 data-text="page.heading"></h1>
+    <h1><button type="button" class="logo" data-about><img src="icon.svg" alt=""><span data-text="page.heading"></span></button></h1>
     <button type="button" class="help" data-help="page">?</button>
     <p class="demo-note" data-text="demo.note"></p>
     <div id="login">
@@ -21,6 +31,7 @@
       </form>
     </div>
     <button id="logout" data-text="login.change-name" hidden></button>
+    <button type="button" class="link" data-about data-text-label="about.open" data-text="about.link"></button>
     <div class="language" role="group" data-text-label="language.label">
       <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
       <button type="button" data-language="de" lang="de" aria-label="Deutsch">DE</button>
@@ -96,7 +107,40 @@
       </section>
     </aside>
   </div>
+  <dialog id="about" class="info-dialog" data-text-label="about.open">
+    <div>
+      <div class="about-head">
+        <h2 data-text="page.heading"></h2>
+        <img src="icon.svg" alt="" width="84" height="84">
+      </div>
+      <!-- The same in every language. -->
+      <p lang="en">
+        Copyright 2026 Raphael Kirchner<br>
+        Licence: MIT<br>
+        Icon &amp; photo: all rights reserved<br>
+        Powered by <a href="https://github.com/dotnet/runtime" target="_blank" rel="noopener">.NET</a>
+      </p>
+      <p><a href="https://github.com/rphki/roulette" target="_blank" rel="noopener">github.com/rphki/roulette</a></p>
+      <p>
+        <a data-legal="impressum" data-text="about.imprint" target="_blank" rel="noopener"></a> •
+        <a data-legal="privacy-roulette" data-text="about.privacy" target="_blank" rel="noopener"></a>
+      </p>
+      <p>
+        <button type="button" id="recommend" class="link" data-text="about.recommend"></button> •
+        <a href="https://github.com/rphki/roulette/issues" data-text="about.report" target="_blank" rel="noopener"></a>
+        <span id="recommend-message" role="status"></span>
+      </p>
+      <div class="about-foot">
+        <div>
+          <p><span data-text="about.workshops"></span> <a href="https://rphki.com" target="_blank" rel="noopener">rphki.com</a></p>
+          <p><span data-text="about.consulting"></span> <a href="https://customwebcode.com" target="_blank" rel="noopener">customwebcode.com</a></p>
+        </div>
+        <img src="raphael-kirchner.webp" alt="Raphael Kirchner" width="84" height="84">
+      </div>
+    </div>
+  </dialog>
   <script src="texts.js"></script>
+  <script src="about.js"></script>
   <script type="module" src="demo.js"></script>
 </body>
 </html>

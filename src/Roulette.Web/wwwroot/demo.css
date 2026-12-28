@@ -13,3 +13,15 @@
   .rail, .side, .log { width: 100%; height: auto; max-height: none; }
   #history { max-height: 20rem; }
 }
+
+.logo, .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+header .link { margin-left: .4rem; font-size: .8rem; }
+.link:hover, .logo:hover span { text-decoration: underline; text-underline-offset: 3px; }
+#about { font-size: .85rem; }
+#about a, #about .link { color: #ffd86a; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.about-head, .about-foot { display: flex; justify-content: space-between; gap: .8rem; }
+.about-head img { margin-bottom: -2.6rem; }
+.about-foot { align-items: flex-end; padding-top: .9rem; border-top: 1px solid #28513d; }
+.about-foot > div { display: grid; gap: .6rem; }
+.about-foot img { flex: none; border-radius: 50%; }
+#recommend-message { display: block; opacity: .8; white-space: pre-line; overflow-wrap: anywhere; }

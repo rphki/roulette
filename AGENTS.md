@@ -51,7 +51,7 @@ dotnet run --project src/Game.Api --no-launch-profile -- --urls http://localhost
 - Use the ports in `ARCHITECTURE.md`.
 - `Roulette.Rules` has no state and no dependencies. `Roulette.Demo` references only `Roulette.Rules`.
 - Texts for players go into `Game.Api/wwwroot/texts.js`, in English and German. Do not write them into HTML or other scripts.
-- `Roulette.Web` has no copy of `app.js`, `texts.js` or `styles.css`. It includes them from `Game.Api/wwwroot`. A change there must work in both versions.
+- `Roulette.Web` has no copy of `app.js`, `texts.js`, `styles.css` or `icon.svg`. It includes them from `Game.Api/wwwroot`. A change there must work in both versions.
 - Test payout rules with a fixed winning number, not with live randomness.
 - Do not commit files under `src/Game.Api/App_Data/`.
 

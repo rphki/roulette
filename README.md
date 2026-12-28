@@ -153,4 +153,4 @@ Raphael Kirchner · [rphki.com](https://rphki.com)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The icon and the photo of Raphael Kirchner are excluded: all rights reserved.
