@@ -609,20 +609,89 @@ let dialogOpener = null;
 
 // The page may draw the opener again while the dialog is open, so it is kept as a selector.
 function openDialog(title, opener) {
+  closeHelp();
   dialogOpener = opener;
   $("dialog-title").textContent = title;
   $("dialog-close").textContent = t("dialog.close");
   dialog.showModal();
 }
 
-function openHelp(area) {
-  $("dialog-content").replaceChildren(...t(helpKey(area)).split("\n").map(text => {
+// The help is a tooltip at the question mark. It shows as long as the mouse or the focus is there.
+const tip = document.createElement("div");
+tip.id = "tip";
+tip.className = "tip";
+tip.setAttribute("role", "tooltip");
+tip.popover = "manual";
+document.body.append(tip);
+let tipArea = null;
+
+function openHelp(button) {
+  const area = button.dataset.help;
+  if (tipArea === area) {
+    return;
+  }
+
+  closeHelp();
+  tipArea = area;
+  const title = document.createElement("strong");
+  title.textContent = t(`help.title.${area}`);
+  tip.replaceChildren(title, ...t(helpKey(area)).split("\n").map(text => {
     const paragraph = document.createElement("p");
     paragraph.textContent = text;
     return paragraph;
   }));
-  openDialog(t(`help.title.${area}`), `[data-help="${area}"]`);
+  button.setAttribute("aria-describedby", tip.id);
+  tip.showPopover();
+
+  const gap = 8;
+  const box = button.getBoundingClientRect();
+  const clamp = (value, size, space) => Math.max(gap, Math.min(value, space - size - gap));
+  const below = box.top + box.bottom < innerHeight;
+  tip.style.left = `${clamp((box.left + box.right - tip.offsetWidth) / 2, tip.offsetWidth, document.documentElement.clientWidth)}px`;
+  tip.style.top = `${clamp(below ? box.bottom + gap : box.top - tip.offsetHeight - gap, tip.offsetHeight, innerHeight)}px`;
 }
+
+function closeHelp() {
+  if (tipArea === null) {
+    return;
+  }
+
+  document.querySelector(`[data-help="${tipArea}"]`)?.removeAttribute("aria-describedby");
+  tipArea = null;
+  tip.hidePopover();
+}
+
+// On the document, because the page draws some question marks again and again.
+document.addEventListener("pointerover", event => {
+  if (event.pointerType === "touch") {
+    return;
+  }
+
+  const button = event.target.closest("[data-help]");
+  if (button) {
+    openHelp(button);
+  } else {
+    closeHelp();
+  }
+});
+document.documentElement.addEventListener("pointerleave", event => {
+  if (event.pointerType !== "touch") {
+    closeHelp();
+  }
+});
+document.addEventListener("focusin", event => {
+  const button = event.target.closest("[data-help]");
+  if (button?.matches(":focus-visible")) {
+    openHelp(button);
+  }
+});
+document.addEventListener("focusout", closeHelp);
+document.addEventListener("scroll", closeHelp, true);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeHelp();
+  }
+});
 
 const ledgerLabel = type => hasText(`ledger.${type}`) ? t(`ledger.${type}`) : type;
 const dateTime = value => value ? new Date(value).toLocaleString(language) : "—";
@@ -653,9 +722,12 @@ async function openReceipt(roundId) {
 }
 
 document.addEventListener("click", event => {
+  // Touch screens have no mouse to hover: a tap opens the help, the next one closes it.
   const button = event.target.closest("[data-help]");
-  if (button) {
-    openHelp(button.dataset.help);
+  if (button && !(event.pointerType === "touch" && tipArea === button.dataset.help)) {
+    openHelp(button);
+  } else {
+    closeHelp();
   }
 
   const receipt = event.target.closest("[data-receipt]");
@@ -696,6 +768,7 @@ function refreshAll() {
 }
 
 document.addEventListener("texts-changed", () => {
+  closeHelp();
   showStatus("");
   showNotice("");
   refreshAll();

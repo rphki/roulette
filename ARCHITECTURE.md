@@ -74,11 +74,13 @@ app.js ─► demo.js ─► DemoHost.Send (WebAssembly) ─► DemoApi ─► D
   no background timer. Rounds missed in a hidden tab are not replayed.
 - `DemoApi` answers the `Game.Api` routes that the page uses, with the same JSON
   shapes. When such a route changes, change both.
-- `app.js`, `texts.js` and `styles.css` have one source in `Game.Api/wwwroot`. The build of
+- `app.js`, `texts.js`, `styles.css` and `icon.svg` have one source in `Game.Api/wwwroot`. The build of
   `Roulette.Web` includes them. `demo.js` sets `window.rouletteDemo`, and `app.js`
   then sends its requests there instead of to a server.
 - The player ID is fixed and the name is only a label. The name is kept in
   `localStorage`. Everything else is gone after a reload.
+- `about.js` belongs only to the demo and does not need the game. The privacy policy it links to is
+  `rphki.com/<language>/privacy-roulette.html`. Change it when the page stores or sends something new.
 - Phase lengths repeat the values from `Game.Api/appsettings.json`.
 
 ## Persistence and consistency

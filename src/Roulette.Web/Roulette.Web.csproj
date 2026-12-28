@@ -16,6 +16,7 @@
     <!-- The page logic, the texts and the styles have one source, shared with the microservices version. -->
     <Content Include="..\Game.Api\wwwroot\app.js" Link="wwwroot\app.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\Game.Api\wwwroot\texts.js" Link="wwwroot\texts.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\Game.Api\wwwroot\icon.svg" Link="wwwroot\icon.svg" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\Game.Api\wwwroot\styles.css" Link="wwwroot\styles.css" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

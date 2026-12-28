@@ -26,6 +26,7 @@ public sealed partial class PageTextTests
     [InlineData("Game.Api/wwwroot/app.js")]
     [InlineData("Roulette.Web/wwwroot/index.html")]
     [InlineData("Roulette.Web/wwwroot/demo.js")]
+    [InlineData("Roulette.Web/wwwroot/about.js")]
     public void UsedKeys_Exist(string file)
     {
         var keys = Languages().English.Keys;
