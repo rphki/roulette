@@ -5,12 +5,12 @@ ide: rider
 projects:
   # The game with its four services. It also uses ports 5102 to 5104.
   - name: Roulette
-    page: roulette
+    page: web-apps
     command: ./start.sh
     port: 5101
   # The browser demo. Tools see README.md.
   - name: Roulette Web
-    page: roulette
+    page: web-apps
     web: true
     command: dotnet publish src/Roulette.Web -c Release -o publish && python3 -m http.server 5105 --bind 127.0.0.1 -d publish/wwwroot
     port: 5105
